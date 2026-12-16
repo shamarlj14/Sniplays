@@ -398,6 +398,86 @@
 }
 
 
+/* SNIPLAYs FOOTER */
+
+.site-footer {
+    background: #080d09;
+    color: white;
+    padding: 45px 8% 20px;
+    margin-top: 60px;
+    border-top: 2px solid #20c76a;
+}
+
+.footer-content {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 35px;
+    max-width: 1200px;
+    margin: auto;
+}
+
+.footer-brand h2 {
+    color: #20c76a;
+    font-size: 28px;
+    margin-bottom: 10px;
+}
+
+.footer-brand p {
+    color: #aaa;
+    font-size: 14px;
+}
+
+.footer-links {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.footer-links h3 {
+    color: #20c76a;
+    font-size: 17px;
+    margin-bottom: 5px;
+}
+
+.footer-links a {
+    color: #ccc;
+    text-decoration: none;
+    font-size: 14px;
+    transition: 0.2s;
+}
+
+.footer-links a:hover {
+    color: #20c76a;
+    transform: translateX(4px);
+}
+
+.footer-bottom {
+    max-width: 1200px;
+    margin: 35px auto 0;
+    padding-top: 20px;
+    border-top: 1px solid #26332a;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    color: #888;
+    font-size: 13px;
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+    .footer-content {
+        flex-direction: column;
+    }
+
+    .footer-bottom {
+        flex-direction: column;
+        text-align: center;
+    }
+}
+
 
   </style>
 </head>
@@ -405,6 +485,34 @@
 <body>
 
   
+<footer class="site-footer">
+    <div class="footer-content">
+
+        <div class="footer-brand">
+            <h2>Sniplays</h2>
+            <p>Your place for games and entertainment.</p>
+        </div>
+
+        <div class="footer-links">
+            <h3>Explore</h3>
+            <a href="index.html">Home</a>
+            <a href="../sniplaysbooks/">Sniplays Books</a>
+        </div>
+
+        <div class="footer-links">
+            <h3>My Socials</h3>
+            <a href="https://www.youtube.com/@Shamrock" target="_blank" rel="noopener noreferrer">YouTube</a>
+            <a href="https://github.com/shamarlj14" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+
+    </div>
+
+    <div class="footer-bottom">
+        <p>Made with ❤️ by Shamrock</p>
+        <p>© 2026 Sniplays. All rights reserved.</p>
+    </div>
+</footer>
+
 
 
   <div class="news-contact">
