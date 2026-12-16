@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Actions Have Consequences</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="img2.png" href="img2.png" />
+
+<style>
+/* ===== BASE RESET ===== */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  background: radial-gradient(circle at top, #1b0033, #050008 70%);
+  font-family: 'Trebuchet MS', sans-serif;
+  color: #f2e9ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* ===== BUTTERFLY AURA ===== */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -50%;
+  background:
+    radial-gradient(circle at 30% 40%, rgba(255, 0, 150, 0.15), transparent 40%),
+    radial-gradient(circle at 70% 60%, rgba(0, 200, 255, 0.15), transparent 40%);
+  animation: drift 20s infinite alternate;
+  z-index: -1;
+}
+
+@keyframes drift {
+  from { transform: translate(0,0); }
+  to { transform: translate(80px,-60px); }
+}
+
+/* ===== GAME BOX ===== */
+#game {
+  width: 92%;
+  max-width: 720px;
+  background: linear-gradient(180deg, rgba(40,0,70,0.9), rgba(10,0,25,0.95));
+  border-radius: 18px;
+  padding: 28px;
+  box-shadow: 0 0 40px rgba(255,0,150,0.25);
+  animation: fadeIn 1s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* ===== HEADER ===== */
+h1 {
+  text-align: center;
+  font-size: 2.2em;
+  margin-bottom: 8px;
+  background: linear-gradient(90deg, #ff7ad9, #7afcff);
+  -webkit-text-fill-color: transparent;
+}
+
+#stats {
+  display: flex;
+  justify-content: space-between;
+  margin: 15px 0 25px;
+  font-size: 0.95em;
+  opacity: 0.9;
+}
+
+.stat span {
+  font-weight: bold;
+  color: #ffd6ff;
+}
+
+/* ===== STORY ===== */
+#story {
+  font-size: 1.15em;
+  line-height: 1.6;
+  margin-bottom: 25px;
+}
+
+/* ===== CHOICES ===== */
+.choice {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  padding: 14px 16px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 12px;
+  color: #fff;
+  font-size: 1em;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.choice:hover {
+  background: rgba(255,0,150,0.18);
+  transform: translateY(-2px);
+  box-shadow: 0 0 15px rgba(255,0,150,0.35);
+}
+/* ===== ENDING ===== */
+#endingContainer {
+  display: flex;
+  flex-direction: row;
+  gap: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+#endingText, #endingStats, #endingChoices {
+  background: rgba(255,255,255,0.05);
+  padding: 15px;
+  border-radius: 12px;
+  flex: 1;
+  min-width: 200px;
+
+  /* NEW */
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+/* Hover effect */
+#endingText:hover,
+#endingStats:hover,
+#endingChoices:hover {
+  background: rgba(255,255,255,0.15);
+  transform: translateY(-5px);
+}
+/* ===== FOOTER ===== */
+footer {
+  text-align: center;
+  margin-top: 18px;
+  font-size: 0.75em;
+  opacity: 0.5;
+}
+</style>
+</head>
+
+<body>
+<div id="game">
+  <h1>Every Choice Leaves a Scar</h1>
+
+  <div id="stats">
+    <div class="stat">Reputation: <span id="rep">0</span></div>
+    <div class="stat">Money: $<span id="money">0</span></div>
+    <div class="stat">Choices: <span id="step">0</span></div>
+  </div>
+
+  <div id="story"></div>
+  <div id="choices"></div>
+
+  <footer>No undo. You live with this.</footer>
+</div>
+
+<script>
+/* ===== GAME STATE ===== */
+let state = {
+  rep: 0,
+  money: 0,
+  step: 0,
+  flags: {},
+  memory: []
+};
+
+/* ===== EVENTS ===== */
+const events = [
+  {
+    id:"john_accident",
+    text:"A man named John is hit by a car. People freeze.",
+    choices:[
+      {t:"Pull him to safety and call 911.",rep:3,flag:"helpedJohn"},
+      {t:"Film it. Someone else will help.",rep:-3,flag:"filmedJohn"},
+      {t:"Search his pockets for ID and cash.",rep:-4,money:50,flag:"stoleJohn"}
+    ]
+  },
+  {
+    id:"labor_outside",
+    text:"A woman is struggling in labor outside a clinic at night.",
+    choices:[
+      {t:"Help her inside.",rep:4,money:-20,flag:"helpedLabor"},
+      {t:"Call emergency services and stay.",rep:2},
+      {t:"Walk away. Not your problem.",rep:-2}
+    ]
+  },
+  {
+    id:"lost_wallet",
+    text:"You find a wallet stuffed with cash. An ID is inside.",
+    choices:[
+      {t:"Return it untouched.",rep:3},
+      {t:"Take some money, return the rest.",rep:-1,money:60,flag:"partialTheft"},
+      {t:"Keep everything.",rep:-4,money:120}
+    ]
+  },
+  {
+    id:"hungry_child",
+    text:"A hungry child asks you for food outside a store.",
+    choices:[
+      {t:"Buy them a meal.",rep:3,money:-15},
+      {t:"Give advice instead of help.",rep:0},
+      {t:"Tell them to leave you alone.",rep:-3}
+    ]
+  },
+  {
+    id:"court_bribe",
+    text:"You’re offered easy money to lie as a witness in court.",
+    choices:[
+      {t:"Refuse and report it.",rep:4},
+      {t:"Accept. No one gets hurt… right?",rep:-4,money:200,flag:"liedInCourt"}
+    ]
+  },
+  {
+    id:"stranger_recognize",
+    text:"A stranger recognizes you from a past choice.",
+    choices:[
+      {t:"Apologize for your past actions.",rep:1},
+      {t:"Threaten them to stay quiet.",rep:-3},
+      {t:"say nothing and walk away",rep:+0}
+    ]
+  },
+  {
+    id:"lab_scientist",
+    text:"An elderly scientist struggles to carry chemicals in a lab.",
+    choices:[
+      {t:"Help carry safely.",rep:3},
+      {t:"Distract and take notes for money.",rep:-4,money:80,flag:"stoleNotes"},
+      {t:"Walk away.",rep:-2}
+    ]
+  },
+  {
+    id:"emma_wallet",
+    text:"You find 500 in cash on the street labeled 'Emma'.",
+    choices:[
+      {t:"Return the money.",rep:3,money:15,},
+      {t:"Keep some.",rep:-2,money:150,flag:"tookSomeEmma"},
+      {t:"Take all.",rep:-10,money:500}
+    ]
+  },
+  {
+    id:"co_worker_cover",
+    text:"A colleague asks you to cover a mistake for money.",
+    choices:[
+      {t:"Refuse.",rep:3},
+      {t:"Accept for cash.",rep:-3,money:150,flag:"cheatedCoworker"},
+      {t:"Negotiate partial cover.",rep:0,money:70,flag:"halfCover"}
+    ]
+  },
+  {
+    id:"dangerous_bridge",
+    text:"A bridge is collapsing, a family is on it.",
+    choices:[
+      {t:"Help them across.",rep:5},
+      {t:"Shout warnings from afar.",rep:1},
+      {t:"Ignore.",rep:-5}
+    ]
+  },
+  {
+    id:"market_theft",
+    text:"A street performer drops coins. You can take them or return them.",
+    choices:[
+      {t:"Return to performer.",rep:3},
+      {t:"Take some.",rep:-2,money:40,flag:"stoleFromPerformer"},
+      {t:"Take all.",rep:-5,money:100}
+    ]
+  },
+  {
+    id:"charity_offer",
+    text:"A local charity asks for a donation from you.",
+    choices:[
+      {t:"Donate generously.",rep:3,money:-50},
+      {t:"Donate a little.",rep:1,money:-10},
+      {t:"Refuse.",rep:-2}
+    ]
+  },
+  {
+    id:"homeless_man",
+    text:"A homeless man asks for money for medicine.",
+    choices:[
+      {t:"Give full amount.",rep:3,money:-30},
+      {t:"Give a little.",rep:1,money:-10},
+      {t:"Ignore.",rep:-3}
+    ]
+  },
+  {
+    id:"corrupt_police",
+    text:"You witness a cop taking a bribe.",
+    choices:[
+      {t:"Report him.",rep:4},
+      {t:"Join the bribe.",rep:-4,money:100,flag:"joinedBribe"},
+      {t:"Ignore.",rep:-2}
+    ]
+  },
+  {
+    id:"street_fight",
+    text:"You see a street fight where one is clearly weaker.",
+    choices:[
+      {t:"Intervene and stop it.",rep:3},
+      {t:"Cheer for the stronger.",rep:-2},
+      {t:"Walk away.",rep:0}
+    ]
+  },
+  {
+    id:"shoplift",
+    text:"A kid tries to steal from a store.",
+    choices:[
+      {t:"Stop them and explain consequences.",rep:2},
+      {t:"Ignore.",rep:-2},
+      {t:"Join them.",rep:-4,flag:"stoleWithKid"}
+    ]
+  },
+  {
+    id:"burning_house",
+    text:"A house is on fire and someone screams for help.",
+    choices:[
+      {t:"Run in to save them.",rep:5,money:-10},
+      {t:"Call fire department.",rep:2},
+      {t:"Ignore.",rep:-5}
+    ]
+  },
+  {
+    id:"lost_pet",
+    text:"A child lost their pet. They ask for help.",
+    choices:[
+      {t:"Help find it.",rep:3},
+      {t:"Give advice only.",rep:0},
+      {t:"Ignore.",rep:-2}
+    ]
+  },
+  {
+    id:"found_money_street",
+    text:"You see a pile of cash on the street without ID.",
+    choices:[
+      {t:"Leave it.",rep:1},
+      {t:"Take some.",rep:-2,money:50},
+      {t:"Take all.",rep:-4,money:100}
+    ]
+  },
+  {
+    id:"elderly_crossing",
+    text:"An elderly person struggles to cross a busy street.",
+    choices:[
+      {t:"Help them.",rep:3},
+      {t:"Honk and hurry.",rep:-2},
+      {t:"Ignore.",rep:-1}
+    ]
+  },
+  {
+    id:"library_cheating",
+    text:"You see someone trying to cheat on an exam in the library.",
+    choices:[
+      {t:"Report them.",rep:2},
+      {t:"Ignore.",rep:0},
+      {t:"Assist them.",rep:-3,flag:"helpedCheater"}
+    ]
+  },
+  {
+    id:"park_accident",
+    text:"Someone falls off a bike in the park.",
+    choices:[
+      {t:"Help them up.",rep:2},
+      {t:"Laugh and walk away.",rep:-3},
+      {t:"Steal their bag while they are down.",rep:-4,money:30,flag:"stolePark"}
+    ]
+  },
+  {
+    id:"donation_drive",
+    text:"A church is collecting money for charity.",
+    choices:[
+      {t:"Donate generously.",rep:3,money:-40},
+      {t:"Donate a little.",rep:1,money:-10},
+      {t:"Refuse.",rep:-2}
+    ]
+  },
+  {
+    id:"traffic_accident",
+    text:"A cyclist is hit lightly by a car.",
+    choices:[
+      {t:"Help and call help.",rep:3},
+      {t:"Film it.",rep:-3},
+      {t:"Take their wallet.",rep:-4,money:50,flag:"stoleCyclist"}
+    ]
+  },
+  {
+    id:"friend_help",
+    text:"A friend asks you to cover for them in a risky situation.",
+    choices:[
+      {t:"Help them.",rep:2},
+      {t:"Refuse.",rep:-2},
+      {t:"Use it to blackmail.",rep:-5,money:100,flag:"blackmailFriend"}
+    ]
+  },
+  {
+    id:"market_scam",
+    text:"A street vendor overcharges a tourist. You notice.",
+    choices:[
+      {t:"Tell the tourist.",rep:3},
+      {t:"Ignore.",rep:0},
+      {t:"Encourage the scam.",rep:-3}
+    ]
+  },
+  {
+    id:"dog_rescue",
+    text:"A dog is stuck in a tree.",
+    choices:[
+      {t:"Rescue it.",rep:2},
+      {t:"Ignore.",rep:-1},
+      {t:"Push it down.",rep:-5}
+    ]
+  },
+  {
+    id:"child_robbery",
+    text:"You see a child pickpocket someone.",
+    choices:[
+      {t:"Stop them.",rep:3},
+      {t:"Ignore.",rep:-2},
+      {t:"Join in.",rep:-4,money:50,flag:"helpedChildSteal"}
+    ]
+  },
+  {
+    id:"final_test",
+    text:"Final choice: Reveal all your actions or conceal them forever.",
+    choices:[
+      {t:"Confess everything.",rep:2},
+      {t:"Stay silent.",rep:-2}
+    ]
+  }
+];
+
+/* ===== DOM ELEMENTS ===== */
+const storyEl = document.getElementById("story");
+const choicesEl = document.getElementById("choices");
+const repEl = document.getElementById("rep");
+const moneyEl = document.getElementById("money");
+const stepEl = document.getElementById("step");
+
+/* ===== RENDER EVENT ===== */
+function renderEvent() {
+  applyButterflyEffects();
+
+  if (state.step >= events.length) {
+    endGame();
+    return;
+  }
+
+  const e = events[state.step];
+  storyEl.textContent = e.text;
+  choicesEl.innerHTML = "";
+
+  e.choices.forEach(c => {
+    const btn = document.createElement("button");
+    btn.className = "choice";
+    btn.textContent = c.t;
+    btn.onclick = () => choose(c);
+    choicesEl.appendChild(btn);
+  });
+
+  updateStats();
+}
+
+/* ===== CHOOSE FUNCTION ===== */
+function choose(c) {
+  state.rep += c.rep || 0;
+  state.money += c.money || 0;
+  if (c.flag) state.flags[c.flag] = true;
+  state.memory.push({step: state.step, choice: c});
+  state.step++;
+  renderEvent();
+}
+
+/* ===== UPDATE STATS ===== */
+function updateStats() {
+  repEl.textContent = state.rep;
+  moneyEl.textContent = state.money;
+  stepEl.textContent = state.step;
+}
+
+/* ===== BUTTERFLY EFFECTS ===== */
+function applyButterflyEffects() {
+  // Example: past John choice affects final test text
+  if (state.step === events.findIndex(e => e.id === "final_test")) {
+    if (state.flags.helpedJohn) events[state.step].text = "John remembers your heroic act. Reveal all or conceal?";
+    if (state.flags.stoleJohn) events[state.step].text = "John remembers you took his wallet. Reveal all or conceal?";
+    if (state.flags.helpedLabor) events[state.step].text = "The woman in labor recalls your help. Reveal all or conceal?";
+    if (state.flags.stoleNotes) events[state.step].text += " The scientist might expose you.";
+    if (state.flags.blackmailFriend) events[state.step].text += " Your friend may retaliate.";
+  }
+}
+
+/* ===== ENDINGS ===== */
+function endGame() {
+  choicesEl.innerHTML = "";
+  let endingText = "";
+
+  if (state.rep >= 20) endingText = "Hero Ending – Your selfless actions saved many lives.";
+  else if (state.rep >= 12) endingText = "Good Ending – You helped when it mattered.";
+  else if (state.rep >= 4) endingText = "Neutral Ending – You survived, no one thanks nor curses you.";
+  else if (state.rep >= -4) endingText = "Corrupt Ending – Selfish choices haunt you.";
+  else if (state.rep >= -10) endingText = "Chaotic Ending – Your actions caused confusion and pain.";
+  else endingText = "Tragic Ending – You left a mark of fear on the world.";
+
+  storyEl.innerHTML = `<div id="ending">${endingText}<br><br>Money: $${state.money}<br><br><strong>Memory of choices:</strong><br>${state.memory.map(m=>"• "+m.choice.t).join("<br>")}</div>`;
+}
+  /* ===== RESET GAME ===== */
+function resetGame() {
+  // Reset all game state
+  state = {
+    rep: 0,
+    money: 0,
+    step: 0,
+    flags: {},
+    memory: []
+  };
+
+  // Re-render the first event
+  renderEvent();
+}
+
+/* ===== ADD RESTART BUTTON AFTER GAME ENDS ===== */
+function endGame() {
+  choicesEl.innerHTML = "";
+  let endingText = "";
+
+  // Determine ending (keep your logic)
+  if (state.rep >= 20) endingText = "Hero Ending – Your selfless actions saved many lives.";
+  else if (state.rep >= 12) endingText = "Good Ending – You helped when it mattered.";
+  else if (state.rep >= 4) endingText = "Neutral Ending – You survived, no one thanks nor curses you.";
+  else if (state.rep >= -4) endingText = "Corrupt Ending – Selfish choices haunt you.";
+  else if (state.rep >= -10) endingText = "Chaotic Ending – Your actions caused confusion and pain.";
+  else endingText = "Tragic Ending – You left a mark of fear on the world.";
+
+  // Show ending and stats
+  storyEl.innerHTML = `
+    <div id="ending">${endingText}</div>
+    <br>
+    Money: $${state.money}<br>
+    Reputation: ${state.rep}<br><br>
+    <strong>Choices made:</strong><br>${state.memory.map(m=>"• "+m.choice.t).join("<br>")}
+  `;
+
+  // Create restart button
+  const restartBtn = document.createElement("button");
+  restartBtn.textContent = "Play Again";
+  restartBtn.className = "choice";
+  restartBtn.style.marginTop = "20px";
+  restartBtn.onclick = resetGame;
+  choicesEl.appendChild(restartBtn);
+}
+
+
+/* ===== START GAME ===== */
+renderEvent();
+
+</script>
+</body>
+</html>

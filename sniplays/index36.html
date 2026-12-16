@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="img2.png" href="img2.png" />
+<title>Number Bomb</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(45deg, #0f2027, #203a43, #2c5364);
+    color: white;
+  }
+  #game {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  .number {
+    position: absolute;
+    font-size: 3vw;
+    font-weight: bold;
+    color: #ffcc00;
+  }
+  #score, #hearts, #title {
+    position: absolute;
+    font-size: 2vw;
+    font-weight: bold;
+    color: white;
+    text-align: center;
+    width: 100%;
+  }
+  #score { top: 10px; left: 0; }
+  #hearts { top: 10px; right: 10px; text-align: right; width: auto; }
+  #title { top: 50px; }
+  #instructions, #paused {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.85);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 20px;
+    font-size: 2vw;
+  }
+  #inputBox {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 2vw;
+    padding: 10px;
+    width: 20%;
+    min-width: 150px;
+  }
+  button {
+    margin-top: 20px;
+    font-size: 2vw;
+    padding: 10px 20px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="title">💣 NUMBER BOMB 💣</div>
+  <div id="score">Score: 0</div>
+  <div id="hearts">❤️❤️❤️</div>
+  <input type="text" id="inputBox" placeholder="Type number" disabled>
+  <div id="instructions">
+    <h1>NUMBER BOMB</h1>
+    <p>Numbers will fall from the top of the screen.<br>
+    If a number repeats digits, type the unique digits in order.<br>
+    Example: <strong>121 → type 12</strong></p>
+    <p>Correct = +1 point | Wrong = lose 1 heart</p>
+    <p>You have 3 hearts. Survive as long as possible!</p>
+    <button id="startBtn">Start Game</button>
+  </div>
+  <div id="paused" style="display:none;">
+    <h1>Game Paused</h1>
+    <button id="resumeBtn">Resume</button>
+    <button id="restartBtn">Restart</button>
+  </div>
+</div>
+
+<script>
+const game = document.getElementById('game');
+const inputBox = document.getElementById('inputBox');
+const scoreDisplay = document.getElementById('score');
+const heartsDisplay = document.getElementById('hearts');
+const instructions = document.getElementById('instructions');
+const startBtn = document.getElementById('startBtn');
+const pausedOverlay = document.getElementById('paused');
+const resumeBtn = document.getElementById('resumeBtn');
+const restartBtn = document.getElementById('restartBtn');
+
+let numbers = [];
+let score = 0;
+let hearts = 3;
+let spawnInterval = 2000;
+let fallSpeed = 1.5;
+let gameStarted = false;
+let paused = false;
+
+// Start the game
+startBtn.addEventListener('click', () => {
+  instructions.style.display = 'none';
+  inputBox.disabled = false;
+  inputBox.focus();
+  gameStarted = true;
+  spawnNumber();
+  update();
+  setInterval(spawnNumber, spawnInterval);
+  setInterval(()=>{ if(spawnInterval>500) spawnInterval-=100; fallSpeed+=0.1; },10000);
+});
+
+// Resume game
+resumeBtn.addEventListener('click', () => {
+  pausedOverlay.style.display='none';
+  paused=false;
+  update();
+});
+
+// Restart game
+restartBtn.addEventListener('click', () => {
+  location.reload();
+});
+
+// Pause when window loses focus
+window.addEventListener('blur', ()=>{
+  if(gameStarted){
+    paused = true;
+    pausedOverlay.style.display = 'flex';
+  }
+});
+
+// Check unique digits (e.g., 121 -> 12)
+function uniqueDigits(num){
+  let s = num.toString();
+  return [...new Set(s)].join('');
+}
+
+// Spawn a number
+function spawnNumber(){
+  if(!gameStarted || paused) return;
+  const numValue = Math.floor(Math.random()*150)+1;
+  const numEl = document.createElement('div');
+  numEl.classList.add('number');
+  numEl.textContent = numValue;
+  numEl.style.top = '0px';
+  numEl.style.left = Math.random() * (window.innerWidth - 50) + 'px';
+  game.appendChild(numEl);
+  numbers.push({el: numEl, value: numValue, y:0});
+}
+
+// Update loop
+function update(){
+  if(!gameStarted || paused) return;
+  numbers.forEach((n,i)=>{
+    n.y += fallSpeed;
+    n.el.style.top = n.y + 'px';
+
+    if(n.y > window.innerHeight - 50){
+      numbers.splice(i,1);
+      n.el.remove();
+      hearts--;
+      updateHearts();
+      if(hearts<=0){
+        alert('Game Over! Score: '+score);
+        location.reload();
+      }
+    }
+  });
+  requestAnimationFrame(update);
+}
+
+// Handle input
+inputBox.addEventListener('keydown', (e)=>{
+  if(e.key==='Enter'){
+    const val = inputBox.value.trim();
+    inputBox.value = '';
+    let hit = false;
+    numbers.forEach((n,i)=>{
+      if(uniqueDigits(n.value) === val){
+        score++;
+        n.el.remove();
+        numbers.splice(i,1);
+        hit = true;
+        scoreDisplay.textContent = 'Score: ' + score;
+      }
+    });
+    if(!hit){
+      hearts--;
+      updateHearts();
+      if(hearts<=0){
+        alert('Game Over! Score: '+score);
+        location.reload();
+      }
+    }
+  }
+});
+
+function updateHearts(){
+  heartsDisplay.textContent = '❤️'.repeat(hearts);
+}
+  
+  // Restart game without reloading
+restartBtn.addEventListener('click', () => {
+  // Remove all falling numbers
+  numbers.forEach(n => n.el.remove());
+  numbers = [];
+
+  // Reset score and hearts
+  score = 0;
+  hearts = 3;
+  updateHearts();
+  scoreDisplay.textContent = 'Score: ' + score;
+
+  // Reset spawn/fall speed
+  spawnInterval = 2000;
+  fallSpeed = 1.5;
+
+  // Hide pause overlay
+  pausedOverlay.style.display = 'none';
+  paused = false;
+
+  // Enable input
+  inputBox.disabled = false;
+  inputBox.focus();
+
+  // Start spawning numbers again
+  spawnNumber();
+  update();
+});
+</script>
+</body>
+</html>

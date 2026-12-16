@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Silent Countdown</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="img2.png" href="img2.png" />
+
+
+<style>
+body {
+  margin: 0;
+  background: radial-gradient(circle at top, #0f2027, #000);
+  color: white;
+  font-family: Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+.game {
+  background: #0b132b;
+  padding: 30px;
+  border-radius: 16px;
+  text-align: center;
+  width: 90%;
+  max-width: 420px;
+  box-shadow: 0 0 30px rgba(0,255,255,0.15);
+}
+
+h1 {
+  margin-bottom: 5px;
+}
+
+.info {
+  font-size: 14px;
+  opacity: 0.8;
+  margin-bottom: 15px;
+}
+
+.number {
+  font-size: 64px;
+  font-weight: bold;
+  margin: 20px 0;
+  min-height: 80px;
+  text-shadow: 0 0 20px rgba(0,255,255,0.8);
+}
+
+button {
+  padding: 14px 22px;
+  font-size: 16px;
+  font-weight: bold;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  background: #00ffff;
+  color: #000;
+}
+
+button:disabled {
+  opacity: 0.4;
+}
+
+.result {
+  margin-top: 15px;
+  min-height: 24px;
+}
+
+.score {
+  margin-top: 8px;
+  opacity: 0.85;
+}
+</style>
+</head>
+<body>
+
+<div class="game">
+  <h1>Silent Countdown</h1>
+  <div class="info" id="info">Press START</div>
+
+  <div class="number" id="number"></div>
+
+  <button id="btn" onclick="handleClick()">START</button>
+
+  <div class="result" id="result"></div>
+  <div class="score" id="score">Score: 0</div>
+</div>
+
+<script>
+let startSeconds;
+let totalMs;
+let startTime;
+let interval;
+let silent = false;
+let score = 0;
+
+function handleClick() {
+  const btn = document.getElementById("btn");
+
+  if (btn.textContent === "START") {
+    startGame();
+  } else {
+    stopGame();
+  }
+}
+
+function startGame() {
+  startSeconds = Math.floor(Math.random() * 6) + 5; // 5–10
+  totalMs = startSeconds * 1000;
+  startTime = Date.now();
+  silent = false;
+
+  document.getElementById("info").textContent =
+    `Starting at ${startSeconds} seconds`;
+
+  document.getElementById("btn").textContent = "STOP";
+  document.getElementById("result").textContent = "";
+
+  let display = startSeconds;
+  document.getElementById("number").textContent = display;
+
+  interval = setInterval(() => {
+    display--;
+
+    if (display === 3) {
+      silent = true;
+      document.getElementById("number").textContent = "";
+      document.getElementById("info").textContent = "Silent...";
+    } else if (!silent) {
+      document.getElementById("number").textContent = display;
+    }
+
+    if (display <= 0) clearInterval(interval);
+  }, 1000);
+}
+
+function stopGame() {
+  clearInterval(interval);
+  const elapsed = Date.now() - startTime;
+  const diff = Math.abs(totalMs - elapsed);
+
+  let message;
+
+  if (diff < 200) {
+    score += 3;
+    message = "🎯 PERFECT!";
+  } else if (diff < 500) {
+    score += 2;
+    message = "🔥 Close!";
+  } else if (diff < 1000) {
+    score += 1;
+    message = "👍 Not bad";
+  } else {
+    score = 0;
+    message = "❌ Way off. Score reset.";
+  }
+
+  document.getElementById("result").textContent =
+    `${message} (${(diff / 1000).toFixed(2)}s off)`;
+
+  document.getElementById("score").textContent = "Score: " + score;
+  document.getElementById("btn").textContent = "START";
+  document.getElementById("number").textContent = "";
+  document.getElementById("info").textContent = "Press START";
+}
+</script>
+
+</body>
+</html>

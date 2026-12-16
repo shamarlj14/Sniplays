@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RPS</title>
+<link rel="icon" type="img2.png" href="img2.png" />
+<style>
+  body {
+    margin: 0;
+    font-family: 'Arial Black', Arial, sans-serif;
+    background: radial-gradient(circle at top, #0d1b2a, #1b263b);
+    color: #fff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  #rps-game {
+    background: rgba(20,20,40,0.9);
+    padding: 30px;
+    border-radius: 20px;
+    text-align: center;
+    max-width: 450px;
+    width: 90%;
+    box-shadow: 0 0 30px #00f;
+    transition: transform 0.2s;
+  }
+
+  #rps-game.win {
+    animation: glowWin 0.6s alternate 3;
+  }
+
+  #rps-game.lose {
+    animation: glowLose 0.6s alternate 3;
+  }
+
+  @keyframes glowWin {
+    from { box-shadow: 0 0 20px #0f0; }
+    to { box-shadow: 0 0 40px #0f0; }
+  }
+
+  @keyframes glowLose {
+    from { box-shadow: 0 0 20px #f00; }
+    to { box-shadow: 0 0 40px #f00; }
+  }
+
+  h2 {
+    margin-top: 0;
+    color: gold;
+    text-shadow: 2px 2px #000;
+    font-size: 32px;
+  }
+
+  #scoreboard {
+    font-size: 22px;
+    margin-bottom: 20px;
+    padding: 12px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.1);
+    text-shadow: 1px 1px #000;
+  }
+
+  #scoreboard div {
+    margin: 5px 0;
+  }
+
+  .rps-btn {
+    font-size: 20px;
+    padding: 12px 25px;
+    margin: 8px;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+    transition: transform 0.15s, background 0.3s;
+    box-shadow: 0 0 10px #000;
+  }
+
+  .rps-btn:hover {
+    transform: scale(1.2) rotate(-5deg);
+    box-shadow: 0 0 20px #fff;
+  }
+
+  #result {
+    font-weight: bold;
+    margin-top: 20px;
+    min-height: 50px;
+    font-size: 18px;
+  }
+
+  #restart-btn {
+    margin-top: 25px;
+    padding: 12px 25px;
+    font-size: 18px;
+    background: linear-gradient(to right, gold, orange);
+    color: black;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    font-weight: bold;
+    box-shadow: 0 0 15px #ff0;
+  }
+
+  #restart-btn:hover {
+    transform: scale(1.1) rotate(-2deg);
+    box-shadow: 0 0 25px #ff0;
+  }
+</style>
+</head>
+<body>
+<div id="rps-game">
+  <h2>RPS Battle</h2>
+  <div id="scoreboard">
+    <div id="win-display">Score: 0/0 (Wins/Games)</div>
+    <div id="tie-display">Ties: 0</div>
+    <div id="loss-display">Losses: 0</div>
+  </div>
+  <div>
+    <button class="rps-btn" data-choice="Rock">✊ Rock</button>
+    <button class="rps-btn" data-choice="Paper">✋ Paper</button>
+    <button class="rps-btn" data-choice="Scissors">✌️ Scissors</button>
+  </div>
+  <div id="result"></div>
+  <button id="restart-btn">Restart</button>
+</div>
+
+<script>
+let wins = 0;
+let ties = 0;
+let losses = 0;
+let games = 0;
+
+const winDisplay = document.getElementById('win-display');
+const tieDisplay = document.getElementById('tie-display');
+const lossDisplay = document.getElementById('loss-display');
+const result = document.getElementById('result');
+const buttons = document.querySelectorAll('.rps-btn');
+const restartBtn = document.getElementById('restart-btn');
+const gameDiv = document.getElementById('rps-game');
+
+const choices = ['Rock', 'Paper', 'Scissors'];
+
+buttons.forEach(btn => {
+  btn.addEventListener('click', () => {
+    const playerChoice = btn.getAttribute('data-choice');
+    const computerChoice = choices[Math.floor(Math.random() * choices.length)];
+
+    let roundResult = '';
+    let outcome = '';
+
+    games++; // count each round as a game
+
+    if (playerChoice === computerChoice) {
+      ties++;
+      roundResult = `Tie! Both picked ${playerChoice}!`;
+      outcome = 'tie';
+    } else if (
+      (playerChoice === 'Rock' && computerChoice === 'Scissors') ||
+      (playerChoice === 'Paper' && computerChoice === 'Rock') ||
+      (playerChoice === 'Scissors' && computerChoice === 'Paper')
+    ) {
+      wins++;
+      roundResult = `Bot picked ${computerChoice}! ${playerChoice} beats ${computerChoice}! You Win! 🎉`;
+      outcome = 'win';
+    } else {
+      losses++;
+      roundResult = `Bot picked ${computerChoice}! ${computerChoice} beats ${playerChoice}! You Lose! 💀`;
+      outcome = 'lose';
+    }
+
+    // 1/10 chance for lucky bonus
+    if(Math.random() < 0.1 && outcome==='win') {
+      wins++;
+      roundResult += ' ✨ Lucky Bonus! +1 Win';
+    }
+
+    // Update scoreboard
+    winDisplay.textContent = `Score: ${wins}/${games} (Wins/Games)`;
+    tieDisplay.textContent = `Ties: ${ties}`;
+    lossDisplay.textContent = `Losses: ${losses}`;
+
+    // Add visual effect
+    gameDiv.classList.remove('win', 'lose');
+    void gameDiv.offsetWidth; // trigger reflow
+    if(outcome==='win') gameDiv.classList.add('win');
+    if(outcome==='lose') gameDiv.classList.add('lose');
+
+    result.textContent = roundResult;
+  });
+});
+
+restartBtn.addEventListener('click', () => {
+  wins = 0;
+  ties = 0;
+  losses = 0;
+  games = 0;
+  winDisplay.textContent = `Score: 0/0 (Wins/Games)`;
+  tieDisplay.textContent = `Ties: 0`;
+  lossDisplay.textContent = `Losses: 0`;
+  result.textContent = '';
+  gameDiv.classList.remove('win', 'lose');
+});
+</script>
+</body>
+</html>

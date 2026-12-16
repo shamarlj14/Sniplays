@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Snip Feud</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="img2.png" />
+
+<style>
+/* =======================
+   CORE STYLES
+======================= */
+body {
+  margin: 0;
+  background: radial-gradient(circle at top, #1e90ff, #002244);
+  font-family: "Arial Black", Arial, sans-serif;
+  color: white;
+  text-align: center;
+}
+
+h1 {
+  font-size: 48px;
+  margin: 12px 0;
+  color: gold;
+  text-shadow: 4px 4px black;
+}
+
+button {
+  font-size: 20px;
+  padding: 10px 22px;
+  margin: 10px;
+  background: gold;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+button:hover {
+  background: orange;
+}
+
+input {
+  font-size: 20px;
+  padding: 8px;
+  width: 65%;
+  border-radius: 10px;
+  border: none;
+  text-align: center;
+}
+
+/* =======================
+   GAME UI
+======================= */
+#setup, #game {
+  max-width: 900px;
+  margin: auto;
+}
+
+#question {
+  font-size: 28px;
+  margin: 15px;
+}
+
+#board {
+  background: #003b8e;
+  border: 6px solid gold;
+  border-radius: 20px;
+  padding: 15px;
+  margin: 20px auto;
+}
+
+.answer {
+  display: flex;
+  justify-content: space-between;
+  background: #0b2f6a;
+  border: 2px solid gold;
+  border-radius: 10px;
+  padding: 10px;
+  margin: 8px 0;
+  font-size: 22px;
+}
+
+.hidden {
+  background: #001f4d;
+  color: #001f4d;
+}
+
+.reveal {
+  animation: flip 0.5s ease;
+}
+
+@keyframes flip {
+  from { transform: rotateX(90deg); }
+  to { transform: rotateX(0deg); }
+}
+
+#scores {
+  display: flex;
+  justify-content: space-around;
+  font-size: 26px;
+  margin-top: 15px;
+}
+
+#timer {
+  font-size: 26px;
+  color: gold;
+}
+
+#strikes {
+  font-size: 40px;
+  color: red;
+}
+
+#message {
+  font-size: 26px;
+  height: 35px;
+  margin: 10px;
+  color: gold;
+}
+
+#winner {
+  font-size: 36px;
+  color: gold;
+  margin-top: 20px;
+}
+
+/* =======================
+   SMALL POLISH
+======================= */
+.fade {
+  animation: fade 0.6s ease;
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+</style>
+</head>
+
+<body>
+
+<h1>SNIP FEUD</h1>
+
+<div id="setup">
+  <p style="font-size:24px;">How many players?</p>
+  <button onclick="startGame(1)">Solo</button>
+  <button onclick="startGame(2)">Duo</button>
+</div>
+
+<div id="game" style="display:none;">
+  <div id="timer">⏱️ 10</div>
+  <div id="message"></div>
+  <div id="question"></div>
+  <div id="board"></div>
+
+  <input id="guess" placeholder="Type your answer"
+    onkeydown="if(event.key==='Enter') submitGuess()">
+  <br>
+  <button onclick="submitGuess()">Submit</button>
+
+  <div id="strikes"></div>
+
+  <div id="scores">
+    <div>Team 1: <span id="score1">0</span></div>
+    <div>Team 2: <span id="score2">0</span></div>
+  </div>
+
+  <div id="winner"></div>
+</div>
+
+<script>
+/* =======================
+   QUESTION POOL
+======================= */
+const pool = [
+ {q:"Name something people lie about",a:[["age",40],["money",30],["height",20],["sleep",10]]},
+ {q:"Name something you check first on your phone",a:[["texts",40],["time",30],["social media",20],["notifications",10]]},
+ {q:"Name something that ruins a good day",a:[["bad news",35],["traffic",30],["arguments",20],["weather",15]]},
+ {q:"Name something people procrastinate",a:[["homework",35],["chores",30],["emails",20],["exercise",15]]},
+ {q:"Name something you shouldn't say on a first date",a:[["ex",40],["money",25],["politics",20],["marriage",15]]}
+];
+
+/* =======================
+   GAME STATE
+======================= */
+let questions = [], current;
+let qIndex = 0;
+let strikes = 0;
+let revealed = [];
+let timer, time = 10;
+
+let players = 1;
+let currentTeam = 1;
+
+/* =======================
+   START GAME
+======================= */
+function startGame(p){
+ players = p;
+ questions = shuffle([...pool]).slice(0,3);
+ document.getElementById("setup").style.display="none";
+ document.getElementById("game").style.display="block";
+ msg(players === 2 ? "TEAM 1 STARTS!" : "GOOD LUCK!");
+ nextQuestion();
+}
+
+/* =======================
+   QUESTION FLOW
+======================= */
+function nextQuestion(){
+ clearInterval(timer);
+ if(qIndex >= questions.length) return endGame();
+
+ strikes = 0;
+ revealed = [];
+ time = 10;
+
+ document.getElementById("strikes").textContent="";
+ current = questions[qIndex++];
+ document.getElementById("question").textContent = current.q;
+
+ drawBoard();
+ updateTimer();
+ startTimer();
+}
+
+/* =======================
+   BOARD
+======================= */
+function drawBoard(){
+ const b = document.getElementById("board");
+ b.innerHTML = "";
+ current.a.forEach((x,i)=>{
+  const d = document.createElement("div");
+  d.className="answer hidden";
+  d.id="a"+i;
+  d.innerHTML=`<span>${i+1}</span><span>${x[1]}</span>`;
+  b.appendChild(d);
+ });
+}
+
+/* =======================
+   GUESS LOGIC
+======================= */
+function submitGuess(){
+ resetTimer();
+ const g = guess.value.trim().toLowerCase();
+ guess.value = "";
+ if(!g) return;
+
+ let hit = false;
+
+ current.a.forEach((ans,i)=>{
+  if(!revealed.includes(i) && fuzzyMatch(g,ans[0])){
+   revealed.push(i);
+   const d = document.getElementById("a"+i);
+   d.classList.remove("hidden");
+   d.classList.add("reveal");
+   d.innerHTML=`<span>${ans[0]}</span><span>${ans[1]}</span>`;
+   addScore(ans[1]);
+   msg("GOOD ANSWER!");
+   hit = true;
+  }
+ });
+
+ if(!hit) addStrike();
+
+ if(revealed.length === current.a.length){
+  msg("BOARD CLEARED!");
+  setTimeout(nextQuestion,1500);
+ }
+}
+
+/* =======================
+   STRIKES
+======================= */
+function addStrike(){
+ strikes++;
+ document.getElementById("strikes").textContent="❌".repeat(strikes);
+
+ if(strikes >= 3){
+  msg("3 STRIKES!");
+  revealAll();
+  switchTeam();
+  setTimeout(nextQuestion,2000);
+ } else {
+  msg("NOPE!");
+ }
+}
+
+function revealAll(){
+ current.a.forEach((a,i)=>{
+  const d = document.getElementById("a"+i);
+  d.classList.remove("hidden");
+  d.innerHTML=`<span>${a[0]}</span><span>${a[1]}</span>`;
+ });
+}
+
+/* =======================
+   TIMER
+======================= */
+function startTimer(){
+ clearInterval(timer);
+ timer = setInterval(()=>{
+  time--;
+  updateTimer();
+  if(time <= 0){
+   msg("TIME'S UP!");
+   addStrike();
+   resetTimer();
+  }
+ },1000);
+}
+
+function resetTimer(){
+ clearInterval(timer);
+ time = 10;
+ updateTimer();
+ startTimer();
+}
+
+function updateTimer(){
+ document.getElementById("timer").textContent="⏱️ "+time;
+}
+
+/* =======================
+   SCORE
+======================= */
+function addScore(p){
+ const el = currentTeam === 1 ? score1 : score2;
+ el.textContent = Number(el.textContent) + p;
+}
+
+function switchTeam(){
+ if(players === 2){
+  currentTeam = currentTeam === 1 ? 2 : 1;
+  msg("TEAM " + currentTeam + "'S TURN");
+ }
+}
+
+/* =======================
+   END GAME
+======================= */
+function endGame(){
+ clearInterval(timer);
+ const s1 = Number(score1.textContent);
+ const s2 = Number(score2.textContent);
+
+ if(players === 1){
+  winner.textContent = "FINAL SCORE: " + s1;
+ } else {
+  if(s1 > s2) winner.textContent = "🏆 TEAM 1 WINS!";
+  else if(s2 > s1) winner.textContent = "🏆 TEAM 2 WINS!";
+  else winner.textContent = "🤝 IT'S A TIE!";
+ }
+}
+
+/* =======================
+   UTILITIES
+======================= */
+function msg(t){
+ const m=document.getElementById("message");
+ m.textContent=t;
+ m.classList.add("fade");
+ setTimeout(()=>m.classList.remove("fade"),500);
+}
+
+function shuffle(a){
+ return a.sort(()=>Math.random()-0.5);
+}
+
+/* =======================
+   FUZZY MATCHING
+======================= */
+function fuzzyMatch(input,answer){
+ input=input.toLowerCase();
+ answer=answer.toLowerCase();
+ if(answer.includes(input)) return true;
+ return levenshtein(input,answer) <= 2;
+}
+
+function levenshtein(a,b){
+ const m=[];
+ for(let i=0;i<=b.length;i++) m[i]=[i];
+ for(let j=0;j<=a.length;j++) m[0][j]=j;
+ for(let i=1;i<=b.length;i++){
+  for(let j=1;j<=a.length;j++){
+   m[i][j] = b[i-1]==a[j-1]
+    ? m[i-1][j-1]
+    : Math.min(
+        m[i-1][j-1]+1,
+        m[i][j-1]+1,
+        m[i-1][j]+1
+      );
+  }
+ }
+ return m[b.length][a.length];
+}
+</script>
+
+
+</body>
+</html>

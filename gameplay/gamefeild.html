@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Football Field Game</title>
+<style>
+body {
+  margin: 0;
+  background: black;
+  font-family: Arial, sans-serif;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.top-bar {
+  width: 90%;
+  max-width: 900px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  font-size: 20px;
+  font-weight: bold;
+}
+.timer-display {
+  font-family: monospace;
+  font-size: 32px;
+  color: #ff4444;
+  background: #111;
+  padding: 5px 15px;
+  border-radius: 5px;
+  border: 1px solid #444;
+}
+.team-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.team-info img {
+  width: 60px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: 5px;
+}
+.field-container {
+  position: relative;
+  width: 90%;
+  height: 400px;
+  margin: 20px 0;
+  background: #0a4b2a;
+  border: 3px solid white;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.endzone-left, .endzone-right {
+  position: absolute;
+  width: 10%;
+  height: 100%;
+  top: 0;
+  background: rgba(255,255,255,0.1);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-weight: bold;
+  font-size: 14px;
+  text-align: center;
+  writing-mode: vertical-rl;
+}
+.endzone-left { left: 0; border-right: 2px dashed white; }
+.endzone-right { right: 0; border-left: 2px dashed white; }
+
+.football {
+  position: absolute;
+  font-size: 32px;
+  top: 45%;
+  transition: left 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  margin-left: -16px;
+}
+.plays {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+.play-btn {
+  padding: 12px 20px;
+  font-size: 16px;
+  background-color: #222;
+  border: 2px solid white;
+  border-radius: 5px;
+  cursor: pointer;
+  color: white;
+  transition: 0.2s;
+}
+.play-btn:hover:not(:disabled) { background-color: #444; }
+.play-btn:disabled { opacity: 0.5; cursor: not-allowed; border-color: #444; }
+
+.log {
+  width: 90%;
+  max-width: 900px;
+  height: 180px;
+  background: rgba(0,0,0,0.4);
+  padding: 10px;
+  overflow-y: auto;
+  border-radius: 5px;
+  font-size: 14px;
+}
+.flash-player {
+  position: absolute;
+  font-weight: bold;
+  color: yellow;
+  font-size: 18px;
+  pointer-events: none;
+  transition: opacity 0.8s;
+  z-index: 10;
+  text-shadow: 2px 2px black;
+}
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="team-info">
+    <img id="playerLogo" src="" alt="Player Team">
+    <div id="playerName">Team 1</div>
+    <div>Score: <span id="playerScore">0</span></div>
+  </div>
+
+  <div class="timer-display" id="timer">05:00</div>
+
+  <div class="team-info">
+    <img id="botLogo" src="" alt="Bot Team">
+    <div id="botName">Team 2</div>
+    <div>Score: <span id="botScore">0</span></div>
+  </div>
+</div>
+
+<div class="field-container" id="fieldContainer">
+  <div class="endzone-left">BOT EZ</div>
+  <div class="endzone-right">PLAYER EZ</div>
+  <div class="football" id="football">🏈</div>
+</div>
+
+<div class="plays" id="playButtons">
+  <button class="play-btn">Long Pass</button>
+  <button class="play-btn">Short Pass</button>
+  <button class="play-btn">Run</button>
+  <button class="play-btn">Trick Play</button>
+</div>
+
+<div class="plays" id="defenseButtons" style="display:none;">
+  <button class="play-btn defense" data-type="Blitz">Blitz</button>
+  <button class="play-btn defense" data-type="Zone">Zone</button>
+  <button class="play-btn defense" data-type="Man">Man</button>
+  <button class="play-btn defense" data-type="GoalLine">Goal Line</button>
+</div>
+
+<div class="log" id="log"></div>
+
+<script>
+// ===== TEAMS & ROSTERS =====
+const playerData = JSON.parse(sessionStorage.getItem("playerPick") || '{"name":"Team 1", "logo":""}');
+const botData = JSON.parse(sessionStorage.getItem("botPick") || '{"name":"Team 2", "logo":""}');
+
+document.getElementById("playerLogo").src = playerData.logo;
+document.getElementById("playerName").textContent = playerData.name;
+document.getElementById("botLogo").src = botData.logo;
+document.getElementById("botName").textContent = botData.name;
+
+let userRoster = JSON.parse(localStorage.getItem("userRoster") || '{"QB":[], "RB":[], "WR":[], "TE":[], "DL":[], "LB":[], "CB":[]}');
+let botRoster = JSON.parse(localStorage.getItem("botRoster") || '{"QB":[], "RB":[], "WR":[], "TE":[], "DL":[], "LB":[], "CB":[]}');
+
+["QB","RB","WR","TE","DL","LB","CB"].forEach(pos => {
+    if(!userRoster[pos]?.length) userRoster[pos] = [{name: pos + " (P)"}];
+    if(!botRoster[pos]?.length) botRoster[pos] = [{name: pos + " (B)"}];
+});
+
+// ===== ELEMENTS =====
+const football = document.getElementById("football");
+const logDiv = document.getElementById("log");
+const playerScoreSpan = document.getElementById("playerScore");
+const botScoreSpan = document.getElementById("botScore");
+const playBtnContainer = document.getElementById("playButtons");
+const defenseBtnContainer = document.getElementById("defenseButtons");
+const fieldContainer = document.getElementById("fieldContainer");
+const timerSpan = document.getElementById("timer");
+
+// ===== GAME STATE =====
+let offense = "player"; 
+let down = 1;
+let driveYard = 0; 
+let ballPosition = 20; // Player starts at 20, drives to 100. Bot starts at 80, drives to 0.
+let playerScore = 0;
+let botScore = 0;
+let currentDefense = null;
+let timeLeft = 300; // 5 minutes in seconds
+let gameRunning = true;
+
+// ===== TIMER =====
+const gameTimer = setInterval(() => {
+    if (!gameRunning) return;
+    timeLeft--;
+    const mins = Math.floor(timeLeft / 60);
+    const secs = timeLeft % 60;
+    timerSpan.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+
+    if (timeLeft <= 0) {
+        endGame();
+    }
+}, 1000);
+
+function endGame() {
+    gameRunning = false;
+    clearInterval(gameTimer);
+    document.querySelectorAll(".play-btn").forEach(b => b.disabled = true);
+    
+    let winnerText = "";
+    if (playerScore > botScore) winnerText = `WINNER: ${playerData.name}!`;
+    else if (botScore > playerScore) winnerText = `WINNER: ${botData.name}!`;
+    else winnerText = "ITS A TIE!";
+
+    log(`<h2>GAME OVER! ${winnerText}</h2>`);
+    alert(`Game Over! Final Score: ${playerScore} - ${botScore}`);
+}
+
+// ===== UTILS =====
+const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+function log(text) { 
+    logDiv.innerHTML = `<p>${text}</p>` + logDiv.innerHTML; 
+}
+
+function updateUI() {
+    playerScoreSpan.textContent = playerScore;
+    botScoreSpan.textContent = botScore;
+    
+    let percent = 10 + (ballPosition / 100) * 80;
+    football.style.left = `${percent}%`;
+
+    if (offense === "player") {
+        playBtnContainer.style.display = "flex";
+        defenseBtnContainer.style.display = "none";
+    } else {
+        playBtnContainer.style.display = "none";
+        defenseBtnContainer.style.display = "flex";
+    }
+}
+
+function flash(name) {
+    const f = document.createElement("div");
+    f.className = "flash-player";
+    f.textContent = name;
+    f.style.left = football.style.left;
+    f.style.top = "30%";
+    fieldContainer.appendChild(f);
+    setTimeout(() => f.remove(), 1000);
+}
+
+// ===== CORE ENGINE =====
+const playRanges = { 
+    "Run": [1, 7],
+    "Short Pass": [3, 10],
+    "Long Pass": [5, 22],
+    "Trick Play": [-10, 25] 
+};
+
+function executePlay(playType) {
+    if(!gameRunning) return;
+    const isPlayer = (offense === "player");
+    const roster = isPlayer ? userRoster : botRoster;
+    const oppRoster = isPlayer ? botRoster : userRoster;
+    
+    if (isPlayer) currentDefense = pick(["Blitz", "Zone", "Man", "GoalLine"]);
+
+    // TURNOVER CHANCES (Difficulty Increased)
+    let fumbleChance = playType === "Run" ? 0.05 : 0.02;
+    let intChance = (playType === "Long Pass") ? 0.09 : (playType === "Short Pass" ? 0.04 : 0);
+
+    if (Math.random() < fumbleChance) {
+        log(`<strong>FUMBLE!</strong> ${pick(roster.RB).name} lost the ball!`);
+        togglePossession();
+        return;
+    }
+    if (Math.random() < intChance) {
+        log(`<strong>INTERCEPTION!</strong> ${pick(oppRoster.CB).name} picked it off!`);
+        togglePossession();
+        return;
+    }
+
+    let yards = rand(...playRanges[playType]);
+    
+    // Defense Impact
+    if (currentDefense === "Blitz") {
+        log("Blitz pressure!");
+        yards -= rand(3, 8);
+    }
+    if (currentDefense === "GoalLine" && (ballPosition > 85 || ballPosition < 15)) {
+        yards -= 5;
+    }
+
+    // Move ball (Opposite Directions)
+    if (isPlayer) {
+        ballPosition += yards;
+        driveYard += yards;
+    } else {
+        ballPosition -= yards;
+        driveYard += yards;
+    }
+
+    const athlete = (playType === "Run") ? pick(roster.RB) : pick([...roster.WR, ...roster.TE]);
+    log(`${isPlayer ? 'You' : 'Bot'} ${playType} to ${athlete.name} for ${yards} yds. (Down: ${down})`);
+    flash(athlete.name);
+
+    // Scoring Check
+    if (isPlayer && ballPosition >= 100) { handleTouchdown(true); return; }
+    if (!isPlayer && ballPosition <= 0) { handleTouchdown(false); return; }
+
+    // Downs
+    if (driveYard >= 10) {
+        log("<strong>FIRST DOWN!</strong>");
+        down = 1; driveYard = 0;
+    } else {
+        down++;
+        if (down > 4) {
+            log("<strong>Turnover on Downs!</strong>");
+            togglePossession();
+            return;
+        }
+    }
+    
+    currentDefense = null;
+    updateUI();
+}
+
+function handleTouchdown(isPlayer) {
+    log(`<strong>TOUCHDOWN ${isPlayer ? playerData.name : botData.name}!</strong>`);
+    if (isPlayer) playerScore += 6; else botScore += 6;
+    
+    // Extra Point (85% success)
+    if (Math.random() > 0.15) {
+        if (isPlayer) playerScore += 1; else botScore += 1;
+        log("Extra point is GOOD.");
+    } else {
+        log("Extra point MISSED.");
+    }
+    
+    togglePossession();
+}
+
+function togglePossession() {
+    offense = (offense === "player") ? "bot" : "player";
+    ballPosition = (offense === "player") ? 20 : 80; // Start at own 20
+    down = 1;
+    driveYard = 0;
+    currentDefense = null;
+    log(`Possession change! ${offense.toUpperCase()} has the ball.`);
+    updateUI();
+}
+
+// ===== BUTTON CLICKS =====
+document.querySelectorAll("#playButtons .play-btn").forEach(btn => {
+    btn.onclick = () => executePlay(btn.textContent);
+});
+
+document.querySelectorAll(".defense").forEach(btn => {
+    btn.onclick = () => {
+        currentDefense = btn.dataset.type;
+        log("You called " + currentDefense);
+        setTimeout(() => executePlay(pick(["Run", "Short Pass", "Long Pass"])), 500);
+    };
+});
+
+// START
+updateUI();
+</script>
+</body>
+</html>

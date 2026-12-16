@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="sniplaysbook.png" />
+<title> Sniplays Book Portal</title>
+<style>
+ html, body { 
+  height: 100%;
+  margin: 0;
+  font-family: Arial; 
+  background: #111; 
+  color: #eee; 
+  text-align: center;
+  padding: 20px;
+  transition: background 1s ease; 
+}
+
+h1 { 
+  font-size: 2em; 
+  margin-bottom: 12px; 
+  color: #fff; 
+  text-align: center;
+}
+
+#clock { 
+  position: fixed; 
+  top: 10px; 
+  left: 20px; 
+  background: rgba(0,0,0,0.7); 
+  padding: 6px 12px; 
+  border-radius: 8px; 
+  font-weight: bold; 
+  color: gold; 
+  z-index: 1000; 
+}
+
+.search-bar { 
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+#searchInput { 
+  padding: 10px 14px; 
+  width: 250px; 
+  max-width: 90%; 
+  font-size: 16px; 
+  border-radius: 8px; 
+  border: 1px solid #888; 
+  background: #222; 
+  color: #eee; 
+}
+
+#searchInput:focus { 
+  outline: none; 
+  border-color: #fff; 
+  box-shadow: 0 0 8px #aaa; 
+}
+
+button.clear-btn, button.random-btn {
+  padding: 8px 14px;
+  margin-left: 6px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  font-weight: bold;
+  background: rgb(255, 255, 255);
+  color: black;
+  transition: transform 0.15s;
+}
+
+button.clear-btn:hover, button.random-btn:hover {
+  transform: scale(1.1);
+}
+
+.book-cards { 
+  display: flex; 
+  flex-wrap: wrap; 
+  justify-content: center; 
+  gap: 18px; 
+  max-width: 1000px; 
+  margin: auto;
+}
+
+a.book-card { 
+  text-decoration: none; 
+  color: inherit; 
+}
+
+.book-card { 
+  background: #222; 
+  border-radius: 12px; 
+  padding: 14px; 
+  width: 180px; 
+  box-shadow: 0 3px 6px #000; 
+  transition: transform 0.3s ease, box-shadow 0.3s ease; 
+  display: flex; 
+  flex-direction: column; 
+  align-items: center; 
+  cursor: pointer; 
+}
+
+.book-card:hover { 
+  transform: scale(1.05); 
+  box-shadow: 0 10px 20px #555; 
+}
+
+.book-cover { 
+  width: 100%; 
+  height: 220px; 
+  border-radius: 8px; 
+  margin-bottom: 10px;
+  object-fit: cover; 
+}
+
+.book-author { 
+  font-size: 0.9rem; 
+  color: #aaa; 
+  margin-bottom: 6px; 
+}
+
+.book-title { 
+  font-size: 1.1rem; 
+  font-weight: bold; 
+  margin-bottom: 6px; 
+}
+
+.book-rating { 
+  color: #ffd700; 
+  font-size: 1rem; 
+}
+
+@media(max-width: 600px){ 
+  .book-card{ width:46%; } 
+}
+
+@media(max-width: 350px){ 
+  .book-card{ width:100%; } 
+}
+
+#user-counter {
+  position: fixed;
+  top: 10px;
+  right: 20px;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: bold;
+  font-family: Arial, sans-serif;
+  z-index: 1000;
+}
+
+a.back-link {
+  color: white;
+  font-weight: bold;
+  text-decoration: none;
+  display: inline-block;
+  margin-bottom: 15px;
+}
+</style>
+</head>
+<body>
+<a href="/sniplays/index.html" class="back-link">← Back to Sniplays</a>
+
+<div id="clock">--:--:--</div>
+<h1> Sniplays Book Portal</h1>
+
+<div class="search-bar">
+  <input type="text" id="searchInput" placeholder="Search by title or author" onkeyup="searchBooks()" aria-label="Search books by title or author" />
+  <button class="clear-btn" onclick="clearSearch()" aria-label="Clear search input">Clear</button>
+  <button class="random-btn" onclick="randomBook()" aria-label="Open a random book">Random Book</button>
+</div>
+  <button id="musicToggle" class="random-btn" 
+  style="position:fixed;bottom:20px;left:20px;">Play Music</button>
+<div id="user-counter">people online: 1</div>
+
+<div class="book-cards" id="bookCardsContainer">
+  <!-- Book 1 -->
+  <a href="index2.html" class="book-card">
+    <img class="book-cover" src="chatgpt.png" alt="The Code Chronicles">
+    <div class="book-author">Author: ChatGPT</div>
+    <div class="book-title">The Code Chronicles</div>
+    <div class="book-rating">⭐⭐⭐⭐⭐</div>
+  </a>
+
+  <!-- Book 2 -->
+  <a href="index3.html" class="book-card">
+    <img class="book-cover" src="angel.jpg" alt="angel">
+    <div class="book-author">Author: Shamar Johnson </div>
+    <div class="book-title">Angel of the light </div>
+    <div class="book-rating">⭐⭐⭐⭐</div>
+  </a>
+
+  <!-- Book 3 -->
+  <a href="index4.html" class="book-card">
+    <img class="book-cover" src="book3.jpg" alt="Book 3">
+    <div class="book-author">Author:</div>
+    <div class="book-title">Book 3</div>
+    <div class="book-rating">⭐⭐⭐⭐⭐</div>
+  </a>
+</div>
+
+<script>
+function searchBooks() {
+  const input = document.getElementById('searchInput').value.toLowerCase();
+  const cards = document.querySelectorAll('.book-card');
+  cards.forEach(card => {
+    const title = card.querySelector('.book-title').textContent.toLowerCase();
+    const author = card.querySelector('.book-author').textContent.toLowerCase();
+    card.style.display = (title.includes(input) || author.includes(input)) ? 'flex' : 'none';
+  });
+}
+
+function clearSearch() {
+  document.getElementById('searchInput').value = '';
+  searchBooks();
+}
+
+function randomBook() {
+  const cards = document.querySelectorAll('.book-card');
+  const visibleCards = Array.from(cards).filter(card => card.style.display !== 'none');
+  if (visibleCards.length === 0) return;
+  const randomIndex = Math.floor(Math.random() * visibleCards.length);
+  const link = visibleCards[randomIndex].getAttribute('href');
+  window.location.href = link;
+}
+
+// Clock
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString();
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// Get the audio element
+const bgMusic = new Audio('books.mp3'); // your music file
+bgMusic.loop = true;           // loop the music
+bgMusic.volume = 0.3;          // set initial volume (0 to 1)
+
+// Autoplay on first click anywhere on the page
+let musicStarted = false;
+document.body.addEventListener('click', () => {
+  if (!musicStarted) {
+    bgMusic.play().catch(e => console.log("Music play prevented by browser:", e));
+    musicStarted = true;
+  }
+});
+
+// Toggle button functionality
+const toggleBtn = document.getElementById('musicToggle');
+toggleBtn.addEventListener('click', () => {
+  if (bgMusic.paused) {
+    bgMusic.play();
+    toggleBtn.textContent = "Pause Music";
+  } else {
+    bgMusic.pause();
+    toggleBtn.textContent = "Play Music";
+  }
+});
+// Background color change
+const colors = ['#111','#222','#333','#444','#555','#222','#111'];
+let c = 0;
+setInterval(() => { document.body.style.background = colors[c]; c = (c+1)%colors.length; }, 3000);
+</script>
+
+</body>
+</html>

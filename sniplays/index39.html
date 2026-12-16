@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="img2.png" href="img2.png" />
+<title>Dynamic Number Maze</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #111;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 100vh;
+    padding-top: 20px;
+  }
+  h1 { margin-bottom: 10px; }
+  #info { margin-bottom: 15px; font-size: 18px; }
+  #grid {
+    display: grid;
+    grid-template-columns: repeat(7, 70px);
+    grid-template-rows: repeat(5, 70px);
+    gap: 5px;
+  }
+  .cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #222;
+    border-radius: 6px;
+    font-size: 22px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.2s;
+  }
+  .cell.correct { background: #0f0; color: black; }
+  .cell.wrong { background: #f33; }
+  #message { margin-top: 15px; font-size: 18px; }
+  #scoreboard { margin-top: 20px; text-align: center; }
+  #scoreboard table {
+    border-collapse: collapse;
+    color: white;
+    font-size: 16px;
+  }
+  #scoreboard th, #scoreboard td { border: 1px solid white; padding: 5px 10px; }
+</style>
+</head>
+<body>
+
+<h1>Dynamic Number Maze</h1>
+<div id="info">Current Sum: <span id="sum">0</span> | Failures: <span id="fails">0</span></div>
+<div id="grid"></div>
+<div id="message">Pick numbers to reach exactly 100. Over 100 → failure!</div>
+
+<div id="scoreboard">
+<h2>Most Accurate Players</h2>
+<table>
+<thead>
+<tr><th>Player</th><th>Fails</th></tr>
+</thead>
+<tbody id="scorelist"></tbody>
+</table>
+</div>
+
+<script>
+const grid = document.getElementById('grid');
+const message = document.getElementById('message');
+const sumDisplay = document.getElementById('sum');
+const failsDisplay = document.getElementById('fails');
+const scoreList = document.getElementById('scorelist');
+
+let currentSum = 0;
+let fails = 0;
+let playerName = prompt("Enter your name:") || "Player";
+
+// Scoreboard tracking
+let scores = [];
+
+// Generate random maze numbers
+function generateMaze() {
+  let maze = [];
+  for(let i=0;i<5;i++){
+    maze[i] = [];
+    for(let j=0;j<7;j++){
+      maze[i][j] = Math.floor(Math.random()*15)+1;
+      if(Math.random()<0.2) maze[i][j] += Math.floor(Math.random()*20)+10;
+    }
+  }
+  return maze;
+}
+
+let maze = generateMaze();
+
+function createGrid() {
+  grid.innerHTML = '';
+  for(let i=0;i<5;i++){
+    for(let j=0;j<7;j++){
+      const cell = document.createElement('div');
+      cell.classList.add('cell');
+      cell.textContent = maze[i][j];
+      cell.addEventListener('click', () => handleClick(cell, maze[i][j]));
+      grid.appendChild(cell);
+    }
+  }
+}
+
+function handleClick(cell, value){
+  if(currentSum + value > 100){
+    fails++;
+    failsDisplay.textContent = fails;
+    message.textContent = `❌ You went over 100! New numbers generated...`;
+    askNewName();
+    resetMaze();
+    return;
+  }
+
+  currentSum += value;
+  sumDisplay.textContent = currentSum;
+  cell.classList.add('correct');
+
+  if(currentSum === 100){
+    message.textContent = `🎉 Perfect 100! New numbers generated...`;
+    addToScoreboard(playerName, fails);
+    askNewName();
+    resetMaze();
+  }
+}
+
+function resetMaze(){
+  currentSum = 0;
+  sumDisplay.textContent = currentSum;
+  maze = generateMaze();
+  createGrid();
+}
+
+function addToScoreboard(name, fails){
+  scores.push({name, fails});
+  scores.sort((a,b)=>a.fails-b.fails);
+  renderScoreboard();
+}
+
+function renderScoreboard(){
+  scoreList.innerHTML = '';
+  scores.forEach(entry=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${entry.name}</td><td>${entry.fails}</td>`;
+    scoreList.appendChild(tr);
+  });
+}
+
+function askNewName(){
+  playerName = prompt("Enter your name for the next round:") || "Player";
+}
+
+createGrid();
+</script>
+
+</body>
+</html>

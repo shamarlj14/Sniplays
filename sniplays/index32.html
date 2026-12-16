@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wheel of luck</title>
+<link rel="icon" type="img2.png" href="img2.png" /> 
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Georgia', serif;
+  background: #0b0c1b;
+  color: #fff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  flex-direction: column;
+}
+h1 { color: #ffdc00; text-shadow: 2px 2px 10px #fff; margin-bottom: 15px;text-align:center;}
+.game-container {
+  text-align: center;
+  width: 450px;
+  background: #1a1b3a;
+  padding: 20px;
+  border-radius: 15px;
+  box-shadow: 0 0 20px #ffdc00;
+}
+#wheelCanvas {
+  background: #131437;
+  border: 4px solid #ffdc00;
+  border-radius: 50%;
+  margin-bottom: 15px;
+}
+#spinBtn, #riskBtn, #cashOutBtn {
+  padding: 10px 20px;
+  font-size: 16px;
+  background: #ffdc00;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: bold;
+  margin: 5px;
+}
+#scoreDisplay { font-size: 18px; margin-bottom: 5px; }
+#totalScoreDisplay { font-size: 18px; margin-bottom: 10px; color:#00ffcc; }
+#leaderboard { list-style: none; max-height: 150px; overflow-y: auto; text-align: left; padding: 0 20px; }
+#playerName { padding: 5px; width: 70%; margin-bottom: 10px; border-radius: 5px; border: none; outline: none; text-align:center;}
+</style>
+</head>
+<body>
+
+<h1>Wheel of Chaos – Risk or Cash Out</h1>
+<div class="game-container">
+  <canvas id="wheelCanvas" width="400" height="400"></canvas>
+  <div id="scoreDisplay">Current Run: <span id="currentScore">0</span></div>
+  <div id="totalScoreDisplay">Total Score: <span id="totalScore">0</span></div>
+  <input type="text" id="playerName" placeholder="Enter your name">
+  <div>
+    <button id="spinBtn">SPIN</button>
+    <button id="riskBtn" style="display:none;">RISK</button>
+    <button id="cashOutBtn" style="display:none;">CASH OUT</button>
+  </div>
+  <h2>Leaderboard</h2>
+  <ul id="leaderboard"></ul>
+</div>
+
+<script>
+const canvas = document.getElementById('wheelCanvas');
+const ctx = canvas.getContext('2d');
+const spinBtn = document.getElementById('spinBtn');
+const riskBtn = document.getElementById('riskBtn');
+const cashOutBtn = document.getElementById('cashOutBtn');
+const currentScoreEl = document.getElementById('currentScore');
+const totalScoreEl = document.getElementById('totalScore');
+const leaderboardEl = document.getElementById('leaderboard');
+const playerNameInput = document.getElementById('playerName');
+
+const wheelRadius = 200;
+const segments = [
+  { text: '+50', color: '#ffdc00', value: 50 },
+  { text: '+100', color: '#00ffcc', value: 100 },
+  { text: '-ALL', color: '#ff4c4c', value: 'lose' },
+  { text: '+200', color: '#ff00ff', value: 200 },
+  { text: 'JACKPOT', color: '#ff0000', value: 500 },
+  { text: '+70', color: '#00ff00', value: 70 },
+  { text: '-ALL', color: '#ff6600', value: 'lose' },
+  { text: '+150', color: '#00ffff', value: 150 },
+  { text: '-ALL', color: '#ff0066', value: 'lose' },
+  { text: '+300', color: '#ffff00', value: 300 }
+];
+
+let currentRunScore = 0;
+let totalScore = 0;
+let spinning = false;
+let angle = 0;
+
+function drawWheel() {
+  const segmentAngle = 2 * Math.PI / segments.length;
+  for (let i = 0; i < segments.length; i++) {
+    const startAngle = i * segmentAngle;
+    const endAngle = startAngle + segmentAngle;
+    ctx.beginPath();
+    ctx.moveTo(wheelRadius, wheelRadius);
+    ctx.arc(wheelRadius, wheelRadius, wheelRadius, startAngle, endAngle);
+    ctx.fillStyle = segments[i].color;
+    ctx.fill();
+    ctx.strokeStyle = '#000';
+    ctx.stroke();
+    
+    ctx.save();
+    ctx.translate(wheelRadius, wheelRadius);
+    ctx.rotate(startAngle + segmentAngle / 2);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 16px Georgia";
+    ctx.fillText(segments[i].text, wheelRadius - 10, 5);
+    ctx.restore();
+  }
+
+  // Pointer
+  ctx.beginPath();
+  ctx.moveTo(wheelRadius - 10, 0);
+  ctx.lineTo(wheelRadius + 10, 0);
+  ctx.lineTo(wheelRadius, 20);
+  ctx.fillStyle = '#ffdc00';
+  ctx.fill();
+}
+
+function spinWheel(callback) {
+  if (spinning) return;
+  spinning = true;
+  let spins = Math.random() * 6 + 6;
+  let spinAngle = spins * 2 * Math.PI + Math.random() * 2 * Math.PI;
+  let current = 0;
+  const increment = spinAngle / 100;
+
+  const spinInterval = setInterval(() => {
+    angle += increment;
+    current += increment;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    ctx.translate(wheelRadius, wheelRadius);
+    ctx.rotate(angle);
+    ctx.translate(-wheelRadius, -wheelRadius);
+    drawWheel();
+    ctx.restore();
+    if (current >= spinAngle) {
+      clearInterval(spinInterval);
+      spinning = false;
+      const result = calculateResult();
+      callback(result);
+    }
+  }, 20);
+}
+
+function calculateResult() {
+  const normalizedAngle = (angle % (2 * Math.PI));
+  const segmentAngle = 2 * Math.PI / segments.length;
+  const index = Math.floor((2 * Math.PI - normalizedAngle) / segmentAngle) % segments.length;
+  const result = segments[index];
+  if(result.value === 'lose') {
+    currentRunScore = 0;
+    alert(`Oh no! You hit a penalty! You lose all points for this run.`);
+  } else {
+    currentRunScore += result.value;
+    alert(`You landed on ${result.text}! Current run score: ${currentRunScore}`);
+  }
+  currentScoreEl.textContent = currentRunScore;
+  riskBtn.style.display = 'inline-block';
+  cashOutBtn.style.display = 'inline-block';
+  spinBtn.style.display = 'none';
+  return result;
+}
+
+function cashOut() {
+  const name = playerNameInput.value || 'Player';
+  totalScore += currentRunScore;
+  const li = document.createElement('li');
+  li.textContent = `${name} - ${totalScore}`;
+  leaderboardEl.appendChild(li);
+
+  const items = Array.from(leaderboardEl.children);
+  items.sort((a,b) => parseInt(b.textContent.split(' - ')[1]) - parseInt(a.textContent.split(' - ')[1]));
+  items.forEach(i => leaderboardEl.appendChild(i));
+
+  currentRunScore = 0;
+  currentScoreEl.textContent = currentRunScore;
+  totalScoreEl.textContent = totalScore;
+
+  riskBtn.style.display = 'none';
+  cashOutBtn.style.display = 'none';
+  spinBtn.style.display = 'inline-block';
+}
+
+spinBtn.addEventListener('click', () => {
+  if(!playerNameInput.value) playerNameInput.value = 'Player';
+  spinWheel(() => {});
+});
+
+riskBtn.addEventListener('click', () => {
+  riskBtn.style.display = 'none';
+  cashOutBtn.style.display = 'none';
+  spinBtn.style.display = 'inline-block';
+  spinWheel(() => {});
+});
+
+cashOutBtn.addEventListener('click', cashOut);
+
+drawWheel();
+</script>
+</body>
+</html>

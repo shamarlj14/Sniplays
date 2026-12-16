@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sniplays Draft</title>
+<link rel="icon" type="image/png" href="/sniplays/img2.png" />
+
+<style>
+body{
+  background:#000; /* black body */
+  color:white;
+  font-family:Arial, sans-serif;
+}
+
+.top{
+  display:flex;
+  justify-content:space-around;
+  align-items:center;
+  margin-bottom:20px;
+}
+
+.teamCard{
+  background:#111; /* dark black */
+  padding:10px;
+  border-radius:8px;
+  text-align:center;
+  border: 1px solid #fff; /* white border */
+}
+
+.teamCard img{
+  width:100px;
+  height:100px;
+  object-fit:contain;
+}
+
+.rosters{
+  display:flex;
+  justify-content:space-around;
+  margin-bottom:20px;
+}
+
+.roster{
+  width:45%;
+  background:#111;
+  padding:10px;
+  border-radius:8px;
+  border:1px solid #fff;
+}
+
+.slot{
+  font-size:14px;
+  margin:4px 0;
+}
+
+hr{
+  margin:20px 0;
+  border:1px solid #fff;
+}
+
+.filters button{
+  margin:3px;
+  padding:6px 10px;
+  cursor:pointer;
+  background:#111;
+  color:white;
+  border:1px solid #fff;
+  border-radius:4px;
+}
+
+.filters button:hover{
+  background:white;
+  color:black;
+}
+
+#status{
+  margin:10px 0;
+  color:#38bdf8;
+}
+
+/* ================= PLAYER CARDS ================= */
+#players{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+
+.player{
+  background:#111;
+  color:white;
+  padding:6px 8px;
+  border-radius:6px;
+  cursor:pointer;
+  border:1px solid white;
+  min-width:120px;
+  text-align:center;
+  font-size:13px;
+}
+
+.player.disabled{
+  opacity:0.4;
+  pointer-events:none;
+}
+
+.player:hover:not(.disabled){
+  background:white;
+  color:black;
+}
+</style>
+</head>
+<body>
+
+<!-- TEAMS -->
+<div class="top">
+  <div class="teamCard">
+    <img id="userLogo">
+    <p id="userName"></p>
+  </div>
+
+  <h2>VS</h2>
+
+  <div class="teamCard">
+    <img id="botLogo">
+    <p id="botName"></p>
+  </div>
+</div>
+
+<!-- ROSTERS -->
+<div class="rosters">
+  <div class="roster">
+    <h3>USER ROSTER</h3>
+    <div id="userRoster"></div>
+  </div>
+
+  <div class="roster">
+    <h3>BOT ROSTER</h3>
+    <div id="botRoster"></div>
+  </div>
+</div>
+<!-- NEXT BUTTON -->
+<button id="nextBtn" style="margin-top:15px; padding:8px 12px; cursor:pointer;" disabled>
+  Next → 
+</button>
+<button id="restartBtn" style="margin-top:10px; padding:8px 12px; cursor:pointer;">
+  Restart Picks 🔄
+</button>
+
+<hr>
+
+<!-- FILTERS -->
+<div class="filters">
+  <button onclick="filterPos('ALL')">ALL</button>
+  <button onclick="filterPos('QB')">QB</button>
+  <button onclick="filterPos('RB')">RB</button>
+  <button onclick="filterPos('WR')">WR</button>
+  <button onclick="filterPos('TE')">TE</button>
+  <button onclick="filterPos('OL')">OL</button>
+  <button onclick="filterPos('DL')">DL</button>
+  <button onclick="filterPos('LB')">LB</button>
+  <button onclick="filterPos('CB')">CB</button> click on the buttons it will filter players
+</div>
+
+<!-- STATUS MESSAGE -->
+<p id="status"></p>
+
+<!-- AVAILABLE PLAYERS -->
+<div id="players"></div>
+
+<script>
+/* ===== GET ELEMENTS ===== */
+const userLogo = document.getElementById("userLogo");
+const botLogo = document.getElementById("botLogo");
+const userName = document.getElementById("userName");
+const botName = document.getElementById("botName");
+const userRosterDiv = document.getElementById("userRoster");
+const botRosterDiv = document.getElementById("botRoster");
+const status = document.getElementById("status");
+const playersDiv = document.getElementById("players");
+const nextBtn = document.getElementById("nextBtn");
+
+/* ===== LOAD TEAMS ===== */
+const userData = JSON.parse(sessionStorage.getItem("playerPick"));
+const botData = JSON.parse(sessionStorage.getItem("botPick"));
+
+
+/* ===== Players  ===== */
+let ALL_PLAYERS = [
+  // ========== QUARTERBACKS ==========
+  { id:1, name:"Tom Brady", pos:"QB" },
+  { id:2, name:"Patrick Mahomes", pos:"QB" },
+  { id:3, name:"Aaron Rodgers", pos:"QB" },
+  { id:4, name:"Josh Allen", pos:"QB" },
+  { id:5, name:"Lamar Jackson", pos:"QB" },
+  { id:6, name:"Justin Herbert", pos:"QB" },
+  { id:7, name:"Dak Prescott", pos:"QB" },
+  { id:8, name:"Dan Marino", pos:"QB" },
+  { id:9, name:"Brett Favre", pos:"QB" },
+  { id:10, name:"Joe Montana", pos:"QB" },
+  { id:11, name:"Peyton Manning", pos:"QB" },
+  { id:12, name:"Drew Brees", pos:"QB" },
+  { id:13, name:"Kurt Warner", pos:"QB" },
+  { id:14, name:"Eli Manning", pos:"QB" },
+  { id:15, name:"Steve Young", pos:"QB" },
+  { id:16, name:"Fran Tarkenton", pos:"QB" },
+  { id:17, name:"Roger Staubach", pos:"QB" },
+  { id:18, name:"Terry Bradshaw", pos:"QB" },
+  { id:19, name:"Russell Wilson", pos:"QB" },
+  { id:20, name:"John Elway", pos:"QB" },
+  { id:21, name:"Philip Rivers", pos:"QB" },
+  { id:22, name:"Matthew Stafford", pos:"QB" },
+  { id:23, name:"Ryan Tannehill", pos:"QB" },
+  { id:24, name:"Jimmy Garoppolo", pos:"QB" },
+  { id:25, name:"Kenny Pickett", pos:"QB" },
+  { id:26, name:"Jordan Love", pos:"QB" },
+  { id:27, name:"Bryce Young", pos:"QB" },
+  { id:28, name:"C.J. Stroud", pos:"QB" },
+  { id:29, name:"Cam Newton", pos:"QB" },
+
+  // ========== RUNNING BACKS ==========
+  { id:30, name:"Christian McCaffrey", pos:"RB" },
+  { id:31, name:"Derrick Henry", pos:"RB" },
+  { id:32, name:"Dalvin Cook", pos:"RB" },
+  { id:33, name:"Saquon Barkley", pos:"RB" },
+  { id:34, name:"Nick Chubb", pos:"RB" },
+  { id:35, name:"Josh Jacobs", pos:"RB" },
+  { id:36, name:"Marshawn Lynch", pos:"RB" },
+  { id:37, name:"Jim Brown", pos:"RB" },
+  { id:38, name:"Barry Sanders", pos:"RB" },
+  { id:39, name:"Marshall Faulk", pos:"RB" },
+  { id:40, name:"Adrian Peterson", pos:"RB" },
+  { id:41, name:"LaDainian Tomlinson", pos:"RB" },
+  { id:42, name:"Frank Gore", pos:"RB" },
+  { id:43, name:"Ezekiel Elliott", pos:"RB" },
+  { id:44, name:"Aaron Jones", pos:"RB" },
+  { id:45, name:"Jonathan Taylor", pos:"RB" },
+  { id:46, name:"D’Andre Swift", pos:"RB" },
+  { id:47, name:"Breece Hall", pos:"RB" },
+  { id:48, name:"Chris Carson", pos:"RB" },
+  { id:49, name:"Antonio Gibson", pos:"RB" },
+  { id:50, name:"James Conner", pos:"RB" },
+  { id:51, name:"Tony Pollard", pos:"RB" },
+  { id:52, name:"Rashaad Penny", pos:"RB" },
+  { id:53, name:"Alexander Mattison", pos:"RB" },
+  { id:54, name:"Jaylen Warren", pos:"RB" },
+  { id:55, name:"J.K. Dobbins", pos:"RB" },
+  { id:56, name:"David Montgomery", pos:"RB" },
+  { id:57, name:"Raheem Mostert", pos:"RB" },
+  { id:58, name:"Kenneth Gainwell", pos:"RB" },
+  { id:59, name:"Isiah Pacheco", pos:"RB" },  
+  { id:160, name:"Ty Johnson", pos:"RB" },
+  { id:161, name:"Joshua Kelley", pos:"RB" },
+  { id:162, name:"Rhamondre Stevenson", pos:"RB" },
+  { id:163, name:"James Cook", pos:"RB" },
+
+  // ========== WIDE RECEIVERS ==========
+  { id:60, name:"Tyreek Hill", pos:"WR" },
+  { id:61, name:"Justin Jefferson", pos:"WR" },
+  { id:62, name:"Ja'Marr Chase", pos:"WR" },
+  { id:63, name:"Davante Adams", pos:"WR" },
+  { id:64, name:"Stefon Diggs", pos:"WR" },
+  { id:65, name:"A.J. Brown", pos:"WR" },
+  { id:66, name:"CeeDee Lamb", pos:"WR" },
+  { id:67, name:"Jaylen Waddle", pos:"WR" },
+  { id:68, name:"Michael Thomas", pos:"WR" },
+  { id:69, name:"Amon‑Ra St. Brown", pos:"WR" },
+  { id:70, name:"DeAndre Hopkins", pos:"WR" },
+  { id:71, name:"Keenan Allen", pos:"WR" },
+  { id:72, name:"Allen Robinson", pos:"WR" },
+  { id:73, name:"Terry McLaurin", pos:"WR" },
+  { id:74, name:"DJ Moore", pos:"WR" },
+  { id:75, name:"Mike Evans", pos:"WR" },
+  { id:76, name:"Calvin Ridley", pos:"WR" },
+  { id:77, name:"Brandon Aiyuk", pos:"WR" },
+  { id:78, name:"Tyler Lockett", pos:"WR" },
+  { id:79, name:"Amari Cooper", pos:"WR" },
+  { id:80, name:"JuJu Smith‑Schuster", pos:"WR" },
+  { id:81, name:"Marvin Harrison", pos:"WR" },
+  { id:82, name:"Randy Moss", pos:"WR" },
+  { id:83, name:"Jerry Rice", pos:"WR" },
+  { id:84, name:"Terrell Owens", pos:"WR" },
+  { id:85, name:"Larry Fitzgerald", pos:"WR" },
+  { id:86, name:"Courtland Sutton", pos:"WR" },
+  { id:87, name:"DeVonta Smith", pos:"WR" },
+  { id:88, name:"Chase Claypool", pos:"WR" },
+  { id:89, name:"Michael Gallup", pos:"WR" },
+  { id:90, name:"Rashod Bateman", pos:"WR" },
+  { id:92, name:"Gabriel Davis", pos:"WR" },
+  { id:93, name:"Treylon Burks", pos:"WR" },
+  { id: 276, name: "Julian Edelman", pos:"WR" },
+
+  
+  { id:164, name:"Nico Collins", pos:"WR" },
+  { id:165, name:"Marquez Valdes‑Scantling", pos:"WR" },
+  { id:168, name:"Jordan Addison", pos:"WR" },
+  { id:169, name:"Jahan Dotson", pos:"WR" },
+  { id:170, name:"David Bell", pos:"WR" },
+  { id:171, name:"Zay Flowers", pos:"WR" },
+
+  // ========== TIGHT ENDS ==========
+  { id:94, name:"George Kittle", pos:"TE" },
+  { id:95, name:"Travis Kelce", pos:"TE" },
+  { id:96, name:"Mark Andrews", pos:"TE" },
+  { id:97, name:"Darren Waller", pos:"TE" },
+  { id:98, name:"Tony Gonzalez", pos:"TE" },
+  { id:99, name:"Rob Gronkowski", pos:"TE" },
+  { id:100, name:"Shannon Sharpe", pos:"TE" },
+  { id:101, name:"Antonio Gates", pos:"TE" },
+  { id:102, name:"Kellen Winslow", pos:"TE" },
+  { id:103, name:"Ozzie Newsome", pos:"TE" },
+  { id:104, name:"Dallas Goedert", pos:"TE" },
+  { id:105, name:"Pat Freiermuth", pos:"TE" },
+  { id:106, name:"David Njoku", pos:"TE" },
+
+  // ========== OFFENSIVE LINEMEN ==========
+  { id:107, name:"Trent Williams", pos:"OL" },
+  { id:108, name:"Lane Johnson", pos:"OL" },
+  { id:109, name:"Zack Martin", pos:"OL" },
+  { id:110, name:"Quenton Nelson", pos:"OL" },
+  { id:111, name:"Jason Kelce", pos:"OL" },
+  { id:112, name:"Penei Sewell", pos:"OL" },
+  { id:113, name:"Terron Armstead", pos:"OL" },
+  { id:114, name:"David Bakhtiari", pos:"OL" },
+  { id:115, name:"Anthony Muñoz", pos:"OL" },
+  { id:116, name:"Orlando Pace", pos:"OL" },
+  { id:117, name:"Jonathan Ogden", pos:"OL" },
+  { id:118, name:"Bruce Matthews", pos:"OL" },
+  { id:119, name:"Larry Allen", pos:"OL" },
+  { id:120, name:"Tristan Wirfs", pos:"OL" },
+  { id:121, name:"David DeCastro", pos:"OL" },
+  
+  { id:123, name:"Mike McGlinchey", pos:"OL" },
+  { id:124, name:"Cameron Dantzler", pos:"OL" },
+  { id:211, name:"Taylor Moton", pos:"OL" },
+{ id:212, name:"Connor Williams", pos:"OL" },
+{ id:213, name:"Andrew Thomas", pos:"OL" },
+{ id:214, name:"Ryan Ramczyk", pos:"OL" },
+{ id:215, name:"Alex Mack", pos:"OL" },
+{ id:216, name:"Joel Bitonio", pos:"OL" },
+{ id:217, name:"Richie Incognito", pos:"OL" },
+{ id:218, name:"Corey Linsley", pos:"OL" },
+{ id:219, name:"Rodney Hudson", pos:"OL" },
+{ id:220, name:"Wyatt Teller", pos:"OL" },
+{ id:221, name:"Orlando Brown Jr.", pos:"OL" },
+{ id:222, name:"David Andrews", pos:"OL" },
+{ id:223, name:"Elgton Jenkins", pos:"OL" },
+{ id:224, name:"Ben Jones", pos:"OL" },
+{ id:225, name:"Travis Frederick", pos:"OL" },
+{ id:226, name:"Quinn Meinerz", pos:"OL" },
+{ id:227, name:"Ted Karras", pos:"OL" },
+{ id:228, name:"Zach Banner", pos:"OL" },
+{ id:229, name:"Chukwuma Okorafor", pos:"OL" },
+{ id:230, name:"Taylor Lewan", pos:"OL" },
+
+
+  // ========== DEFENSIVE LINEMEN ==========
+  { id:126, name:"Nick Bosa", pos:"DL" },
+
+  { id:131, name:"Reggie White", pos:"DL" },
+  { id:132, name:"Bruce Smith", pos:"DL" },
+
+  { id:134, name:"Mean Joe Greene", pos:"DL" },
+  { id:135, name:"Cameron Jordan", pos:"DL" },
+  { id:136, name:"Brian Burns", pos:"DL" },
+  { id:137, name:"Fletcher Cox", pos:"DL" },
+  { id:138, name:"Grady Jarrett", pos:"DL" },
+  // ========== DEFENSIVE LINEMEN ==========
+{ id:231, name:"Aaron Donald", pos:"DL" },
+{ id:233, name:"Myles Garrett", pos:"DL" },
+{ id:234, name:"Micah Parsons", pos:"DL" },
+{ id:235, name:"Chris Jones", pos:"DL" },
+{ id:236, name:"T.J. Watt", pos:"DL" },
+{ id:237, name:"J.J. Watt", pos:"DL" },
+
+
+
+{ id:242, name:"Joey Bosa", pos:"DL" },
+{ id:243, name:"DeForest Buckner", pos:"DL" },
+{ id:244, name:"Calais Campbell", pos:"DL" },
+{ id:245, name:"Joey Porter", pos:"DL" },
+{ id:246, name:"Cameron Heyward", pos:"DL" },
+{ id:247, name:"Chris Clemons", pos:"DL" },
+{ id:248, name:"Cullen Jenkins", pos:"DL" },
+{ id:249, name:"Richard Seymour", pos:"DL" },
+{ id:250, name:"Warren Sapp", pos:"DL" },
+{ id:251, name:"Randy White", pos:"DL" },
+{ id:252, name:"John Randle", pos:"DL" },
+{ id:253, name:"Aaron Smith", pos:"DL" },
+{ id:254, name:"Howie Long", pos:"DL" },
+{ id:255, name:"Bruce Smith", pos:"DL" },
+{ id:256, name:"Reggie White", pos:"DL" },
+{ id:257, name:"Joe Greene", pos:"DL" },
+{ id:258, name:"Calvin Pace", pos:"DL" },
+{ id:259, name:"Brian Orakpo", pos:"DL" },
+{ id:260, name:"Justin Houston", pos:"DL" },
+{ id:261, name:"DeMarcus Ware", pos:"DL" },
+{ id:262, name:"Chandler Jones", pos:"DL" },
+{ id:263, name:"Mario Addison", pos:"DL" },
+{ id:264, name:"Taven Bryan", pos:"DL" },
+{ id:265, name:"Jordan Phillips", pos:"DL" },
+{ id:266, name:"Dalvin Tomlinson", pos:"DL" },
+{ id:267, name:"Ed Oliver", pos:"DL" },
+{ id:268, name:"Quinnen Williams", pos:"DL" },
+{ id:269, name:"Jordan Davis", pos:"DL" },
+{ id:270, name:"Chris Smith", pos:"DL" },
+{ id:271, name:"Carl Nassib", pos:"DL" },
+{ id:272, name:"Javon Hargrave", pos:"DL" },
+{ id:273, name:"Arik Armstead", pos:"DL" },
+{ id:274, name:"Denico Autry", pos:"DL" },
+{ id:275, name:"Jonathan Hankins", pos:"DL" },
+
+  // ========== LINEBACKERS ==========
+  { id:139, name:"Fred Warner", pos:"LB" },
+  
+  { id:141, name:"Bobby Wagner", pos:"LB" },
+  { id:142, name:"Devin White", pos:"LB" },
+  { id:143, name:"Darius Leonard", pos:"LB" },
+  { id:144, name:"Lawrence Taylor", pos:"LB" },
+  { id:145, name:"Ray Lewis", pos:"LB" },
+  { id:146, name:"Luke Kuechly", pos:"LB" },
+  { id:147, name:"Willie Lanier", pos:"LB" },
+  { id:148, name:"Jeremiah Owusu-Koramoah", pos:"LB" },
+  { id:149, name:"Tremaine Edmunds", pos:"LB" },
+
+  { id:171, name:"Roosevelt Colvin", pos:"LB" },
+{ id:172, name:"Za'Darius Smith", pos:"LB" },
+{ id:173, name:"Barkevious Mingo", pos:"LB" },
+{ id:174, name:"Deion Jones", pos:"LB" },
+{ id:175, name:"Shaquil Barrett", pos:"LB" },
+{ id:176, name:"Demario Davis", pos:"LB" },
+{ id:177, name:"C.J. Mosley", pos:"LB" },
+{ id:178, name:"Eric Kendricks", pos:"LB" },
+{ id:179, name:"Roquan Smith", pos:"LB" },
+{ id:180, name:"Foyesade Oluokun", pos:"LB" },
+{ id:181, name:"Kwon Alexander", pos:"LB" },
+{ id:182, name:"Lavonte David", pos:"LB" },
+{ id:183, name:"Jamie Collins", pos:"LB" },
+{ id:184, name:"David Harris", pos:"LB" },
+{ id:185, name:"London Fletcher", pos:"LB" },
+{ id:186, name:"Derrick Brooks", pos:"LB" },
+{ id:187, name:"Bill Bergey", pos:"LB" },
+{ id:188, name:"Jack Lambert", pos:"LB" },
+{ id:189, name:"Von Miller", pos:"LB" },
+{ id:190, name:"Trey Flowers", pos:"LB" },
+
+  // ========== CORNERBACKS ==========
+  { id:150, name:"Sauce Gardner", pos:"CB" },
+  { id:151, name:"Jalen Ramsey", pos:"CB" },
+  { id:152, name:"Patrick Surtain II", pos:"CB" },
+  { id:153, name:"Jaire Alexander", pos:"CB" },
+  { id:154, name:"Tre'Davious White", pos:"CB" },
+  { id:155, name:"Deion Sanders", pos:"CB" },
+  { id:156, name:"Rod Woodson", pos:"CB" },
+  { id:157, name:"Charles Woodson", pos:"CB" },
+  { id:158, name:"Minkah Fitzpatrick", pos:"CB" },
+  
+  { id:191, name:"J.C. Jackson", pos:"CB" },
+{ id:192, name:"James Bradberry", pos:"CB" },
+{ id:193, name:"Byron Jones", pos:"CB" },
+{ id:194, name:"Darius Slay", pos:"CB" },
+{ id:195, name:"Marshon Lattimore", pos:"CB" },
+{ id:196, name:"Patriq Surtain", pos:"CB" },
+{ id:197, name:"Xavien Howard", pos:"CB" },
+{ id:198, name:"Tre'von Moehrig", pos:"CB" },
+{ id:199, name:"Zyon Gilbert", pos:"CB" },
+{ id:200, name:"Ahmad Gardner", pos:"CB" },
+{ id:201, name:"Trevon Diggs", pos:"CB" },
+{ id:202, name:"Eric Allen", pos:"CB" },
+{ id:203, name:"Mel Blount", pos:"CB" },
+{ id:204, name:"Night Train Lane", pos:"CB" },
+{ id:205, name:"Champ Bailey", pos:"CB" },
+{ id:206, name:"Darrelle Revis", pos:"CB" },
+{ id:207, name:"Richard Sherman", pos:"CB" },
+{ id:208, name:"Everson Walls", pos:"CB" },
+{ id:209, name:"DeAngelo Hall", pos:"CB" },
+{ id:210, name:"Ronde Barber", pos:"CB" },
+{ id:211, name:"Malcolm Butler", pos:"CB" },
+];
+
+if(userData){
+  userLogo.src = userData.logo;
+  userName.textContent = userData.name;
+}
+
+if(botData){
+  botLogo.src = botData.logo;
+  botName.textContent = botData.name;
+}
+
+/* ===== ROSTER LIMITS ===== */
+const LIMITS = { QB:1, RB:1, WR:3, TE:1, OL:5, DL:5, LB:3, CB:3 };
+
+// Main roster arrays
+let userRoster = {}, botRoster = {};
+
+// Slot variables for each position
+let userSlots = {}, botSlots = {};
+Object.keys(LIMITS).forEach(pos => {
+  userRoster[pos] = [];
+  botRoster[pos] = [];
+
+  userSlots[pos] = [];
+  botSlots[pos] = [];
+
+  for(let i=1; i<=LIMITS[pos]; i++){
+    userSlots[pos][i] = null; // e.g., userSlots['WR'][1]
+    botSlots[pos][i] = null;
+  }
+});
+
+/* ===== AVAILABLE PLAYERS ===== */
+let available = [...ALL_PLAYERS];
+let currentFilter = "ALL";
+
+/* ===== RENDER ROSTERS ===== */
+function renderRosters(){
+  userRosterDiv.innerHTML = "";
+  botRosterDiv.innerHTML = "";
+
+  let statusText = [];
+
+  for(const pos in LIMITS){
+    const userNames = userRoster[pos].map(p=>p.name).join(", ") || "—";
+    const botNames = botRoster[pos].map(p=>p.name).join(", ") || "—";
+    userRosterDiv.innerHTML += `<div class="slot">${pos}: ${userNames}</div>`;
+    botRosterDiv.innerHTML += `<div class="slot">${pos}: ${botNames}</div>`;
+
+    const need = LIMITS[pos] - userRoster[pos].length;
+    statusText.push(`${pos}: ${need>0 ? need+" needed":"FULL"}`);
+  }
+
+  status.textContent = "Roster Status → " + statusText.join(" | ");
+}
+
+/* ===== RENDER PLAYERS ===== */
+function renderPlayers(){
+  playersDiv.innerHTML = "";
+  available.forEach(p => {
+    if(currentFilter !== "ALL" && p.pos !== currentFilter) return;
+    const full = userRoster[p.pos].length >= LIMITS[p.pos];
+    const div = document.createElement("div");
+    div.className = "player" + (full ? " disabled":"");
+    div.textContent = `#${p.id} ${p.name} (${p.pos})`;
+    if(!full) div.onclick = ()=> userPick(p);
+    playersDiv.appendChild(div);
+  });
+}
+
+
+
+function botPick(userPos){
+  let choices = [];
+
+  // if user picked WR RB or TE, bot tries that position first
+  if(["WR","RB","TE"].includes(userPos) && botRoster[userPos].length < LIMITS[userPos]){
+    choices = available.filter(p => p.pos === userPos);
+  }
+
+  // if no choices or position full, pick normally
+  if(!choices.length){
+    const needs = Object.keys(LIMITS).filter(p=>botRoster[p].length < LIMITS[p]);
+    choices = available.filter(p=>needs.includes(p.pos));
+  }
+
+  if(!choices.length) return;
+
+  const pick = choices[Math.floor(Math.random()*choices.length)];
+  botRoster[pick.pos].push(pick);
+
+  // assign to slot
+  for(let i=1;i<=LIMITS[pick.pos];i++){
+    if(!botSlots[pick.pos][i]){
+      botSlots[pick.pos][i] = pick;
+      break;
+    }
+  }
+
+  available = available.filter(p=>p.id !== pick.id);
+}
+
+/* ===== USER PICK ===== */
+function userPick(player){
+  const pos = player.pos;
+
+  if(userRoster[pos].length >= LIMITS[pos]){
+    alert(`You already filled all ${LIMITS[pos]} ${pos} slots.`);
+    return;
+  }
+
+  userRoster[pos].push(player);
+  // assign to first empty user slot
+  for(let i=1; i<=LIMITS[pos]; i++){
+    if(!userSlots[pos][i]){
+      userSlots[pos][i] = player;
+      break;
+    }
+  }
+
+  available = available.filter(p=>p.id !== player.id);
+
+  botPick(player.pos);
+  renderRosters();
+  renderPlayers();
+  checkAllFilled();
+}
+
+
+
+
+/* ===== FILTER ===== */
+function filterPos(pos){
+  currentFilter = pos;
+  renderPlayers();
+}
+
+window.onload = () => {
+  const storedUser = localStorage.getItem("userRoster");
+  const storedBot = localStorage.getItem("botRoster");
+
+  if(storedUser) userRoster = JSON.parse(storedUser);
+  if(storedBot) botRoster = JSON.parse(storedBot);
+
+  // remove already-picked players from available
+  const allPickedIds = [
+    ...Object.values(userRoster).flat(),
+    ...Object.values(botRoster).flat()
+  ].map(p=>p.id);
+
+  available = available.filter(p => !allPickedIds.includes(p.id));
+
+  renderRosters();
+  renderPlayers();
+  checkAllFilled();
+};
+
+/* ===== CHECK ALL FILLED ===== */
+function checkAllFilled(){
+  const allFilled = Object.keys(LIMITS).every(pos => userRoster[pos].length === LIMITS[pos]);
+  nextBtn.disabled = !allFilled;
+}
+
+nextBtn.onclick = () => {
+
+  // Save rosters for the game page
+  localStorage.setItem("userRoster", JSON.stringify(userRoster));
+  localStorage.setItem("botRoster", JSON.stringify(botRoster));
+
+  // Go to the game
+  window.location.href = "gamefeild.html";
+
+};
+
+/* ===== INIT ===== */
+renderRosters();
+renderPlayers();
+checkAllFilled();
+
+document.getElementById("restartBtn").onclick = () => {
+  if(!confirm("Are you sure you want to restart the draft? All picks will be cleared.")) return;
+
+  // Reset rosters
+  Object.keys(LIMITS).forEach(pos => {
+    userRoster[pos] = [];
+    botRoster[pos] = [];
+
+    for(let i=1; i<=LIMITS[pos]; i++){
+      userSlots[pos][i] = null;
+      botSlots[pos][i] = null;
+    }
+  });
+
+  // Reset available players
+  available = [...ALL_PLAYERS];
+  renderRosters();
+  renderPlayers();
+  checkAllFilled();
+
+  // Clear storage
+  localStorage.removeItem("userRoster");
+  localStorage.removeItem("botRoster");
+};
+
+
+</script>
+</body>
+</html>

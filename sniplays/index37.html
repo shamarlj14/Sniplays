@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>word scramble</title>
+<link rel="icon" type="img2.png" href="img2.png" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  html, body {
+    margin: 0; padding: 0;
+    width: 100%; height: 100%;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+    background: #000000; /* black background */
+    color: white; /* all text white */
+  }
+  #game {
+    position: relative;
+    width: 100%; height: 100%;
+  }
+  #title { position:absolute; top:50px; width:100%; text-align:center; font-size:3vw; font-weight:bold; }
+  #score { position:absolute; top:10px; left:10px; font-size:2vw; }
+  #hearts { position:absolute; top:10px; right:10px; font-size:2vw; }
+  #wordDisplay { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-size:5vw; font-weight:bold; }
+  #timer { position:absolute; top:100px; width:100%; text-align:center; font-size:2vw; }
+  #inputBox { position:absolute; bottom:10px; left:50%; transform:translateX(-50%); font-size:2vw; padding:10px; width:20%; min-width:150px; background:#222; color:white; border:none; border-radius:5px; }
+  #instructions, #paused {
+    position:absolute; top:0; left:0; width:100%; height:100%; 
+    background:rgba(0,0,0,0.95);
+    display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:20px; color:white;
+  }
+  button { margin-top:20px; font-size:2vw; padding:10px 20px; cursor:pointer; border-radius:5px; background:#222; color:white; border:none; }
+  button:hover { background:#555; }
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="title">💡 WORD SCRAMBLE 💡</div>
+  <div id="score">Score: 0</div>
+  <div id="hearts">❤️❤️❤️</div>
+  <div id="timer">Time: 10</div>
+  <div id="wordDisplay"></div>
+  <input type="text" id="inputBox" placeholder="Type word" disabled>
+  <div id="instructions">
+    <h1>WORD SCRAMBLE</h1>
+    <p>Words will appear scrambled.<br>Type the correct word before time runs out.<br>Example: <strong>scrambled "ETAR" → type "RATE"</strong></p>
+    <p>Correct = +1 point | Wrong or timeout = lose 1 heart</p>
+    <p>You have 3 hearts. Survive as long as possible!</p>
+    <button id="startBtn">Start Game</button>
+  </div>
+  <div id="paused" style="display:none;">
+    <h1>Game Paused</h1>
+    <button id="resumeBtn">Resume</button>
+    <button id="restartBtn">Restart</button>
+  </div>
+</div>
+
+<script>
+// JS remains unchanged
+const game = document.getElementById('game');
+const inputBox = document.getElementById('inputBox');
+const scoreDisplay = document.getElementById('score');
+const heartsDisplay = document.getElementById('hearts');
+const wordDisplay = document.getElementById('wordDisplay');
+const timerDisplay = document.getElementById('timer');
+const instructions = document.getElementById('instructions');
+const startBtn = document.getElementById('startBtn');
+const pausedOverlay = document.getElementById('paused');
+const resumeBtn = document.getElementById('resumeBtn');
+const restartBtn = document.getElementById('restartBtn');
+
+let words = [
+"RATE","SNIPE","GLOW","BOMB","PRIME","CHAOS",
+"LEVEL","WORD","FLIP","JUMP","CODE","HACK","GAME","PLAY","FUN",
+"TEST","QUIZ","LUCK","SKILL","POWER","BLAZE","STRIKE","SHOOT","CLASH","DRIVE",
+"SPARK","FLASH","HERO","FURY","BLAST","ZONE","EDGE","RUSH","VIBE","BURN",
+"WILD","DASH","FIRE","ICE","WAVE","BEAST","NOVA","RANK","GRIT","TACT",
+"BYTE","CORE","PATH","CLUE","MIND","STAR","LUKE","BOLD","SPIN","DROP",
+"SHOT","CLIMB","HUNT","RACE","JOLT","PEAK","RISE","FALL","TRAP","LOCK",
+"KEY","TRICK","FOCUS","SHIFT","CHASE","VOLT","RAGE","GIFT","MAGE","LORD",
+"KING","QUEEN","DRONE","BOOST","STRAP","QUICK","HOP","SLASH","DIVE","BLADE",
+"SHIELD","MAGE","FANG","WHIP","BOW","ARROW","FIRE","STONE","IRON","STEEL",
+"WIND","THUNDER","LIGHT","DARK","MOON","SUN","STAR","PLANET","GALAXY","COSMO",
+"PIXEL","BYTE","CIRCUIT","ROBOT","AI","BOT","CODE","SCRIPT","LOOP","STACK",
+"QUEUE","NODE","LINK","CHAIN","BLOCK","DATA","FILE","BYTE","NET","WEB",
+"APP","API","PORT","HOST","SERVER","CLIENT","PATCH","BUG","GLITCH","HACKER",
+"CRASH","RESET","LOAD","SAVE","UNDO","REDO","CLICK","TAP","SWIPE","DRAG",
+"DROP","FALL","JUMP","SLIDE","ROLL","SPIN","FLIP","FLY","DASH","RUN",
+"WALK","CREEP","SNEAK","HIDE","SEEK","FIND","CHASE","ESCAPE","TRAP","LOCK",
+"KEY","OPEN","CLOSE","BREAK","BUILD","CREATE","DESTROY","SMASH","BURN","FREEZE",
+"ICE","FIRE","WATER","EARTH","AIR","LIGHT","DARK","SHADOW","GHOST","SPIRIT",
+"SOUL","HEART","MIND","BODY","SKILL","POWER","FORCE","MAGIC","SPELL","CHARM",
+"CURSE","BLESS","LIFE","DEATH","TIME","SPACE","ZONE","REALM","DIMENSION","PORTAL",
+"DOOR","GATE","PATH","ROAD","RIVER","MOUNTAIN","VALLEY","FOREST","CAVE","DESERT",
+"OCEAN","WAVE","TIDE","STORM","RAIN","SNOW","ICE","FLAME","BLAZE","SPARK",
+"LIGHTNING","THUNDER","QUIET","LOUD","SILENT","NOISE","SONIC","BEAT","RHYTHM","TUNE",
+"NOTE","MELODY","HARMONY","CHORD","RIFF","SOLO","BASS","DRUM","STRIKE","HIT",
+"CLASH","CRASH","BUMP","KICK","PUNCH","SLAP","THRUST","STAB","SHOOT","FIRE",
+"LAUNCH","BLAST","BOMB","ROCKET","MISSILE","GRENADE","LASER","BEAM","SHOT","DART",
+"ARROW","BOLT","SPIKE","CLAW","FANG","TEETH","TAIL","WING","HORN","ANTLER",
+"PAW","FOOT","HAND","FINGER","EYE","HEAD","BODY","HEART","MIND","SOUL",
+"SPIRIT","ENERGY","FORCE","POWER","MAGIC","SPELL","CHARM","CURSE","BLESS","LIFE",
+"DEATH","BORN","DIE","GROW","SHRINK","MOVE","STOP","GO","RUN","JUMP",
+"FLIP","SLIDE","ROLL","SPIN","DASH","HOP","LEAP","CREEP","SNEAK","HIDE",
+"SEEK","FIND","CHASE","ESCAPE","TRAP","LOCK","OPEN","CLOSE","BREAK","BUILD",
+"CREATE","DESTROY","SMASH","BURN","FREEZE","MELT","WARP","SHIFT","FLUX","TIME",
+"SPACE","ZONE","REALM","DIMENSION","PORTAL","GATE","DOOR","PATH","ROAD","RIVER",
+"MOUNTAIN","VALLEY","FOREST","CAVE","DESERT","OCEAN","WAVE","TIDE","STORM","RAIN",
+"SNOW","ICE","FLAME","BLAZE","SPARK","LIGHTNING","THUNDER","QUIET","LOUD","SILENT",
+"NOISE","SONIC","BEAT","RHYTHM","TUNE","NOTE","MELODY","HARMONY","CHORD","RIFF"
+];
+
+let currentWord = "";
+let score = 0;
+let hearts = 3;
+let timeLeft = 10;
+let timerInterval;
+let gameStarted = false;
+let paused = false;
+
+function shuffleWord(word){
+  let arr = word.split('');
+  for(let i=arr.length-1;i>0;i--){
+    let j = Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr.join('');
+}
+
+function newWord(){
+  let idx = Math.floor(Math.random()*words.length);
+  currentWord = words[idx];
+  wordDisplay.textContent = shuffleWord(currentWord);
+  timeLeft = 10;
+  timerDisplay.textContent = 'Time: '+timeLeft;
+}
+
+function startTimer(){
+  clearInterval(timerInterval);
+  timerInterval = setInterval(()=>{
+    if(!paused){
+      timeLeft--;
+      timerDisplay.textContent = 'Time: '+timeLeft;
+      if(timeLeft<=0){
+        hearts--;
+        updateHearts();
+        if(hearts<=0){ gameOver(); return; }
+        newWord();
+      }
+    }
+  },1000);
+}
+
+function updateHearts(){ heartsDisplay.textContent = '❤️'.repeat(hearts); }
+
+function gameOver(){ alert('Game Over! Score: '+score); location.reload(); }
+
+startBtn.addEventListener('click',()=>{
+  instructions.style.display='none';
+  inputBox.disabled=false;
+  inputBox.focus();
+  gameStarted=true;
+  newWord();
+  startTimer();
+});
+
+inputBox.addEventListener('keydown', e=>{
+  if(e.key==='Enter'){
+    const val = inputBox.value.trim();
+    inputBox.value='';
+    if(val.toUpperCase()===currentWord.toUpperCase()){
+      score++;
+      scoreDisplay.textContent='Score: '+score;
+      newWord();
+    }else{
+      hearts--;
+      updateHearts();
+      if(hearts<=0){ gameOver(); return; }
+      newWord();
+    }
+  }
+});
+
+resumeBtn.addEventListener('click', ()=>{
+  pausedOverlay.style.display='none';
+  paused=false;
+});
+
+window.addEventListener('blur', ()=>{
+  if(gameStarted){
+    paused=true;
+    pausedOverlay.style.display='flex';
+  }
+});
+
+restartBtn.addEventListener('click', ()=>{
+  score=0; hearts=3;
+  updateHearts();
+  scoreDisplay.textContent='Score: '+score;
+  newWord();
+  pausedOverlay.style.display='none';
+  paused=false;
+  inputBox.disabled=false;
+  inputBox.focus();
+});
+</script>
+</body>
+</html>

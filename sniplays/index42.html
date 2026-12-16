@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Mouse Maze Challenge</title>
+<link rel="icon" type="img2.png" href="img2.png" />
+<style>
+body{
+  background:#111;
+  color:white;
+  font-family:Arial;
+  text-align:center;
+  margin:0;
+}
+h1{margin-top:20px;}
+#start, #game{margin-top:20px;}
+#nameInput{font-size:22px;padding:15px;width:300px;border-radius:8px;border:none;text-align:center;}
+button{margin-top:20px;padding:12px 25px;font-size:18px;cursor:pointer;}
+#score{font-size:22px;margin:10px;}
+#leaderboard{margin-top:40px;}
+#scores{list-style:none;padding:0;font-size:20px;}
+canvas{background:#111;display:block;margin:20px auto;border:4px solid #fff;}
+</style>
+</head>
+<body>
+
+<h1>Mouse Maze Challenge</h1>
+
+<div id="start">
+<input id="nameInput" placeholder="Enter your name">
+<br>
+<button onclick="startGame()">Start Game</button>
+</div>
+
+<div id="game" style="display:none">
+<div id="player"></div>
+<div id="score">Score: 0</div>
+<canvas id="mazeCanvas" width="500" height="500"></canvas>
+<button onclick="failBackToName()">Restart</button>
+</div>
+
+<div id="leaderboard">
+<h2>Scoreboard</h2>
+<ul id="scores"></ul>
+</div>
+
+<script>
+let playerName="", score=0;
+let canvas=document.getElementById("mazeCanvas");
+let ctx=canvas.getContext("2d");
+let maze=[], mazeRows=10, mazeCols=10, cellSize=50;
+let visited=[], stack=[];
+let mousePos={x:0,y:0};
+let finishCell={row:mazeRows-1, col:mazeCols-1};
+let gameActive=false;
+
+// Start game
+function startGame(){
+  playerName=document.getElementById("nameInput").value || "Player";
+  document.getElementById("start").style.display="none";
+  document.getElementById("game").style.display="block";
+  document.getElementById("player").innerText="Player: "+playerName;
+  score=0;
+  document.getElementById("score").innerText="Score: "+score;
+  mazeRows=10; mazeCols=10; cellSize=50;
+  generateMaze();
+}
+
+// Maze generation: simple DFS
+function generateMaze(){
+  maze=[];
+  visited=[];
+  for(let r=0;r<mazeRows;r++){
+    maze[r]=[];
+    visited[r]=[];
+    for(let c=0;c<mazeCols;c++){
+      maze[r][c]={top:true,right:true,bottom:true,left:true};
+      visited[r][c]=false;
+    }
+  }
+  stack=[];
+  carveMaze(0,0);
+  drawMaze();
+  mousePos={x:cellSize/2, y:cellSize/2};
+  gameActive=true;
+}
+
+// DFS carving
+function carveMaze(r,c){
+  visited[r][c]=true;
+  let dirs=[[0,-1],[1,0],[0,1],[-1,0]];
+  dirs.sort(()=>Math.random()-0.5);
+  for(let [dr,dc] of dirs){
+    let nr=r+dr, nc=c+dc;
+    if(nr>=0 && nr<mazeRows && nc>=0 && nc<mazeCols && !visited[nr][nc]){
+      if(dr===-1) {maze[r][c].top=false; maze[nr][nc].bottom=false;}
+      if(dr===1) {maze[r][c].bottom=false; maze[nr][nc].top=false;}
+      if(dc===-1) {maze[r][c].left=false; maze[nr][nc].right=false;}
+      if(dc===1) {maze[r][c].right=false; maze[nr][nc].left=false;}
+      carveMaze(nr,nc);
+    }
+  }
+}
+
+// Draw maze
+function drawMaze(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.strokeStyle="#fff";
+  ctx.lineWidth=4;
+  for(let r=0;r<mazeRows;r++){
+    for(let c=0;c<mazeCols;c++){
+      let cell=maze[r][c];
+      let x=c*cellSize, y=r*cellSize;
+      if(cell.top){ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+cellSize,y); ctx.stroke();}
+      if(cell.right){ctx.beginPath(); ctx.moveTo(x+cellSize,y); ctx.lineTo(x+cellSize,y+cellSize); ctx.stroke();}
+      if(cell.bottom){ctx.beginPath(); ctx.moveTo(x+cellSize,y+cellSize); ctx.lineTo(x,y+cellSize); ctx.stroke();}
+      if(cell.left){ctx.beginPath(); ctx.moveTo(x,y+cellSize); ctx.lineTo(x,y); ctx.stroke();}
+    }
+  }
+  // Draw finish
+  ctx.fillStyle="red";
+  ctx.fillRect(finishCell.col*cellSize+cellSize/4, finishCell.row*cellSize+cellSize/4, cellSize/2, cellSize/2);
+}
+
+// Track mouse
+canvas.addEventListener("mousemove", function(e){
+  if(!gameActive) return;
+  let rect=canvas.getBoundingClientRect();
+  let mx=e.clientX-rect.left;
+  let my=e.clientY-rect.top;
+  mousePos={x:mx, y:my};
+  // Check collision
+  if(checkCollision()){ gameOver(); return;}
+  // Check finish
+  if(mousePos.x>finishCell.col*cellSize && mousePos.x<(finishCell.col+1)*cellSize &&
+     mousePos.y>finishCell.row*cellSize && mousePos.y<(finishCell.row+1)*cellSize){
+       score++;
+       document.getElementById("score").innerText="Score: "+score;
+       // generate next maze
+       mazeRows=10 + Math.floor(Math.random()*3); // random maze size increase
+       mazeCols=10 + Math.floor(Math.random()*3);
+       cellSize=Math.floor(500/mazeRows);
+       finishCell={row:mazeRows-1, col:mazeCols-1};
+       generateMaze();
+  }
+});
+
+// Simple wall collision detection
+function checkCollision(){
+  let col=Math.floor(mousePos.x/cellSize);
+  let row=Math.floor(mousePos.y/cellSize);
+  if(row<0 || row>=mazeRows || col<0 || col>=mazeCols) return true;
+  let cell=maze[row][col];
+  let cx=col*cellSize, cy=row*cellSize;
+  let margin=4;
+  if(mousePos.y<cy+margin && cell.top) return true;
+  if(mousePos.y>cy+cellSize-margin && cell.bottom) return true;
+  if(mousePos.x<cx+margin && cell.left) return true;
+  if(mousePos.x>cx+cellSize-margin && cell.right) return true;
+  return false;
+}
+
+function gameOver(){
+  gameActive=false;
+  saveScore();
+  alert("You hit a wall or left the maze!\nScore: "+score);
+  failBackToName();
+}
+
+function failBackToName(){
+  document.getElementById("game").style.display="none";
+  document.getElementById("start").style.display="block";
+  document.getElementById("nameInput").value="";
+}
+
+// Leaderboard
+function saveScore(){
+  let scores=JSON.parse(localStorage.getItem("mouseMazeScores"))||[];
+  scores.push({name:playerName,score:score});
+  scores.sort((a,b)=>b.score-a.score);
+  scores=scores.slice(0,10);
+  localStorage.setItem("mouseMazeScores",JSON.stringify(scores));
+  displayScores();
+}
+
+function displayScores(){
+  let scores=JSON.parse(localStorage.getItem("mouseMazeScores"))||[];
+  let list=document.getElementById("scores");
+  list.innerHTML="";
+  scores.forEach(s=>{
+    let li=document.createElement("li");
+    li.innerText=s.name+" - "+s.score;
+    list.appendChild(li);
+  });
+}
+
+displayScores();
+</script>
+
+</body>
+</html>

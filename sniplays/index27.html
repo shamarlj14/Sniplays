@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wordle 2.0</title>
+<link rel="icon" type="image/png" href="img2.png" />
+<style>
+body {
+  background: #121213;
+  color: white;
+  font-family: Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0; padding: 20px;
+  user-select: none;
+}
+h1 { margin-bottom: 10px; }
+#selector { margin: 20px; }
+select, button { padding: 8px 12px; margin-left: 5px; font-size: 16px; }
+#scoreboard {
+  position: fixed;
+  top: 10px; right: 20px;
+  background: #1a1a1a; padding: 8px 15px;
+  border-radius: 8px; font-size: 16px; border: 2px solid #333;
+}
+#board { display: grid; gap: 8px; margin-top: 20px; }
+.row { display: grid; gap: 8px; justify-content: center; }
+.tile {
+  display: flex; justify-content: center; align-items: center;
+  font-weight: bold; text-transform: uppercase;
+  border-radius: 5px; user-select: none;
+  transition: all 0.3s ease;
+  background: #3a3a3c;
+}
+.correct { background-color: #538d4e; border: 2px solid #538d4e; }
+.present { background-color: #b59f3b; border: 2px solid #b59f3b; }
+.absent { background-color: #3a3a3c; opacity: 0.5; }
+#keyboard { margin-top: 25px; display: flex; flex-direction: column; gap: 8px; }
+.keyboard-row { display: flex; justify-content: center; gap: 6px; }
+.key {
+  padding: 12px 15px; background: #818384; border: none; border-radius: 5px;
+  color: white; font-weight: 700; cursor: pointer; user-select: none;
+  min-width: 40px; text-transform: uppercase; box-shadow: 0 2px #3a3a3c;
+  transition: background 0.2s ease;
+}
+.key.correct { background-color: #538d4e; box-shadow: 0 2px #538d4e; }
+.key.present { background-color: #b59f3b; box-shadow: 0 2px #b59f3b; }
+.key.absent { background-color: #3a3a3c; opacity: 0.5; box-shadow: none; }
+.key:active { transform: translateY(2px); box-shadow: none; }
+</style>
+</head>
+<body>
+
+<h1>Wordle Fixed 2.0</h1>
+<div id="selector">
+  Word Length:
+  <select id="wordLength">
+    <option value="3">3</option>
+    <option value="4">4</option>
+    <option value="5" selected>5</option>
+    <option value="6">6</option>
+    <option value="7">7</option>
+    <option value="8">8</option>
+    <option value="9">9</option>
+  </select>
+  <button onclick="startGame()">Start Game</button>
+</div>
+
+<div id="scoreboard">Wins: 0 | Losses: 0</div>
+<div id="board"></div>
+<div id="keyboard"></div>
+
+<script>
+const WORDS = {
+  3: [
+    "cat","dog","sun","bat","hat","run","map","pen","ice","box","red","sky",
+    "car","toy","bed","cup","fan","key","owl","egg","jam","net","fog","pie",
+    "lip","arm","leg","bus","cap","ink","jar","log","mix","pad","rim","zip"
+  ],
+
+  4: [
+    "home","tree","book","lamp","fish","jump","moon","star","game","wind",
+    "rock","snow","fire","door","milk","road","time","ship","ring","ball",
+    "dark","gold","rain","leaf","wolf","king","blue","heat","dust","iron"
+  ],
+
+  5: [
+    "apple","grape","house","river","chair","smile","clock","stone","cloud",
+    "green","light","sound","water","heart","beach","brain","dream","plant",
+    "storm","grass","sharp","sweet","tiger","human","laugh","peace","power","heart","wings"
+  ],
+
+  6: [
+    "pencil","orange","planet","school","monkey","silver","butter","bridge",
+    "forest","window","button","golden","camera","castle","rocket","shadow",
+    "energy","danger","circle","future","animal","charge","finger","motion"
+  ],
+
+  7: [
+    "keyboard","giraffe","teacher","airport","balance","battery","diamond",
+    "picture","monster","freedom","justice","weather","network","muscle",
+    "soldier","capture","library","trigger","natural","factory","venture"
+  ],
+
+  8: [
+    "elephant","computer","dinosaur","football","sandwich","mountain",
+    "building","hospital","internet","magazine","shoulder","notebook",
+    "electric","calendar","distance","language","painting","security"
+  ],
+
+  9: [
+    "pineapple","adventure","chocolate","restaurant","important",
+    "beautiful","knowledge","technology","invisible","champions",
+    "mechanism","difficult","statement","framework","processing"
+  ]
+};
+
+
+let solution = "";
+let maxTiles = 5, maxRows = 6;
+let currentRow = 0, currentTile = 0;
+let gameOver = false;
+
+const board = document.getElementById("board");
+const keyboard = document.getElementById("keyboard");
+const scoreboard = document.getElementById("scoreboard");
+const wordLengthSelect = document.getElementById("wordLength");
+
+let wins = parseInt(localStorage.getItem("wordleWins")) || 0;
+let losses = parseInt(localStorage.getItem("wordleLosses")) || 0;
+
+updateScoreboard();
+
+// ===== Board =====
+function createBoard() {
+  board.innerHTML = "";
+  const tileSize = Math.min(60, Math.floor(window.innerWidth / (maxTiles + 2)));
+  for (let i=0;i<maxRows;i++){
+    const row=document.createElement("div");
+    row.classList.add("row");
+    row.style.gridTemplateColumns = `repeat(${maxTiles}, ${tileSize}px)`;
+    for(let j=0;j<maxTiles;j++){
+      const tile=document.createElement("div");
+      tile.classList.add("tile");
+      tile.style.width=tileSize+"px";
+      tile.style.height=tileSize+"px";
+      tile.style.fontSize=Math.max(20, tileSize/2)+"px";
+      row.appendChild(tile);
+    }
+    board.appendChild(row);
+  }
+}
+
+// ===== Keyboard =====
+const KEYS = [
+  ["q","w","e","r","t","y","u","i","o","p"],
+  ["a","s","d","f","g","h","j","k","l"],
+  ["Enter","Del","z","x","c","v","b","n","m"]
+];
+
+function createKeyboard(){
+  keyboard.innerHTML="";
+  KEYS.forEach(r=>{
+    const rowDiv=document.createElement("div");
+    rowDiv.classList.add("keyboard-row");
+    r.forEach(k=>{
+      const btn=document.createElement("button");
+      btn.textContent=k;
+      btn.classList.add("key");
+      btn.id="key-"+k.toLowerCase();
+      btn.addEventListener("click",()=>handleKey(k));
+      rowDiv.appendChild(btn);
+    });
+    keyboard.appendChild(rowDiv);
+  });
+}
+
+// ===== Scoreboard =====
+function updateScoreboard(){
+  scoreboard.textContent=`Wins: ${wins} | Losses: ${losses}`;
+}
+
+// ===== Start Game =====
+function startGame(){
+  const length = parseInt(wordLengthSelect.value);
+  maxTiles = length;
+  maxRows = 6;
+  const list = WORDS[length];
+  solution = list[Math.floor(Math.random()*list.length)];
+  currentRow=0; currentTile=0; gameOver=false;
+  createBoard();
+  createKeyboard();
+  updateScoreboard();
+}
+
+// ===== Key Handling =====
+function handleKey(key){
+  if(gameOver) return;
+  if(key==="Enter") submitGuess();
+  else if(key==="Del") deleteLetter();
+  else if(/^[a-z]$/i.test(key)) addLetter(key.toLowerCase());
+}
+
+function addLetter(letter){
+  if(currentTile<maxTiles){
+    const tile = board.children[currentRow].children[currentTile];
+    tile.textContent = letter.toUpperCase();
+    currentTile++;
+  }
+}
+
+function deleteLetter(){
+  if(currentTile>0){
+    currentTile--;
+    board.children[currentRow].children[currentTile].textContent="";
+  }
+}
+
+// ===== Submit Guess =====
+function submitGuess(){
+  if(currentTile!==maxTiles) return;
+  const row = board.children[currentRow];
+  let guess="";
+  for(let i=0;i<maxTiles;i++) guess+=row.children[i].textContent.toLowerCase();
+
+  const solutionArr = solution.split("");
+  const guessArr = guess.split("");
+  const colors = Array(maxTiles).fill("absent");
+
+  // Correct first
+  for(let i=0;i<maxTiles;i++){
+    if(guessArr[i]===solutionArr[i]){
+      colors[i]="correct"; solutionArr[i]=null; guessArr[i]=null;
+    }
+  }
+
+  // Present second
+  for(let i=0;i<maxTiles;i++){
+    if(guessArr[i] && solutionArr.includes(guessArr[i])){
+      colors[i]="present"; solutionArr[solutionArr.indexOf(guessArr[i])]=null; guessArr[i]=null;
+    }
+  }
+
+  // Apply colors
+  for(let i=0;i<maxTiles;i++){
+    row.children[i].classList.add(colors[i]);
+    const keyBtn=document.getElementById("key-"+row.children[i].textContent.toLowerCase());
+    if(keyBtn){
+      if(colors[i]==="correct" || (colors[i]==="present" && !keyBtn.classList.contains("correct")) || (colors[i]==="absent" && !keyBtn.classList.contains("correct") && !keyBtn.classList.contains("present"))){
+        keyBtn.classList.remove("correct","present","absent");
+        keyBtn.classList.add(colors[i]);
+      }
+    }
+  }
+
+  if(guess===solution){
+    wins++; localStorage.setItem("wordleWins",wins); updateScoreboard();
+    gameOver=true; setTimeout(()=>{alert("🎉 You Win!"); startGame();},500); return;
+  }
+
+  currentRow++; currentTile=0;
+  if(currentRow===maxRows){
+    losses++; localStorage.setItem("wordleLosses",losses); updateScoreboard();
+    gameOver=true; setTimeout(()=>{alert(`💀 Game Over! Word: "${solution}"`); startGame();},500);
+  }
+}
+
+// ===== Keyboard Listener =====
+window.addEventListener("keydown", e=>{
+  if(gameOver) return;
+  if(e.key==="Enter") submitGuess();
+  else if(e.key==="Backspace") deleteLetter();
+  else if(/^[a-zA-Z]$/.test(e.key)) addLetter(e.key.toLowerCase());
+});
+
+// ===== Auto-switch word list when user changes length =====
+wordLengthSelect.addEventListener("change", startGame);
+
+// ===== Start default =====
+startGame();
+
+// ===== Resize =====
+window.addEventListener("resize", ()=>{if(!gameOver) createBoard();});
+
+</script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="img2.png" href="img2.png" />
+<title>Deal or Coin</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #111;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 20px;
+  }
+  h1 { font-size: 40px; margin-bottom: 10px; }
+  #balance { margin-bottom: 15px; font-size: 24px; }
+  input, button { 
+    padding: 15px 25px; 
+    font-size: 18px; 
+    border-radius: 8px; 
+    border: none; 
+    margin: 5px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  button:hover { background: #333; }
+  #message { margin-top: 15px; font-size: 20px; }
+  #shop { margin-top: 25px; text-align: center; }
+  .item { margin: 10px; }
+  #scoreboard { margin-top: 25px; font-size: 20px; text-align: center; }
+  #scoreboard table {
+    border-collapse: collapse;
+    color: white;
+    font-size: 20px;
+    margin-top: 10px;
+  }
+  #scoreboard th, #scoreboard td {
+    border: 1px solid white;
+    padding: 8px 15px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Deal or Coin</h1>
+<div id="balance">Balance: <span id="coins">100</span> 💰</div>
+
+<div>
+  <input type="number" id="bet" placeholder="Bet Amount" min="1" />
+  <button id="heads">Heads</button>
+  <button id="tails">Tails</button>
+  <button id="cashout">💵 Cash Out</button>
+</div>
+
+<div id="message">Place your bet and pick Heads or Tails!</div>
+
+<div id="shop">
+  <h2>Shop</h2>
+  <div class="item">
+    <button id="buyHeads">Buy 100 Heads (50)</button>
+  </div>
+  <div class="item">
+    <button id="buyTails">Buy 100 Tails (50)</button>
+  </div>
+  <div class="item">
+    <button id="buyLuck">Buy Luck Boost (+20% Heads) (100)</button>
+  </div>
+</div>
+
+<div id="scoreboard">
+  <h2>Cashout History</h2>
+  <table>
+    <thead>
+      <tr><th>Player</th><th>Balance</th></tr>
+    </thead>
+    <tbody id="scorelist"></tbody>
+  </table>
+</div>
+
+<script>
+let balance = 100;
+let autoHeads = 0;
+let autoTails = 0;
+let luckBoost = 0; 
+let playerName = prompt("Enter your name:") || "Player";
+
+const balanceEl = document.getElementById('coins');
+const messageEl = document.getElementById('message');
+const betInput = document.getElementById('bet');
+const scoreList = document.getElementById('scorelist');
+
+let scores = [];
+
+// ✅ FORMAT FUNCTION
+function formatNumber(num){
+  return num.toLocaleString();
+}
+
+function updateBalance(){ 
+  balanceEl.textContent = formatNumber(balance); 
+}
+
+function flipCoin(playerChoice){
+  let coinResult;
+  
+  if(playerChoice === 'heads' && autoHeads > 0){
+    coinResult = 'heads';
+    autoHeads--;
+  } else if(playerChoice === 'tails' && autoTails > 0){
+    coinResult = 'tails';
+    autoTails--;
+  } else {
+    let chance = Math.random() * 100;
+    coinResult = (chance < 50 + luckBoost) ? 'heads' : 'tails';
+  }
+  return coinResult;
+}
+
+document.getElementById('heads').addEventListener('click', () => play('heads'));
+document.getElementById('tails').addEventListener('click', () => play('tails'));
+
+function play(choice){
+  let bet = parseInt(betInput.value);
+  if(isNaN(bet) || bet < 1){
+    messageEl.textContent = "Enter a valid bet!";
+    return;
+  }
+  if(bet > balance){
+    messageEl.textContent = "You don't have enough coins!";
+    return;
+  }
+
+  const result = flipCoin(choice);
+
+  if(choice === result){
+    balance += bet;
+    messageEl.textContent = `🎉 You won! Coin: ${result} | +${formatNumber(bet)} coins`;
+  } else {
+    balance -= bet;
+    messageEl.textContent = `💀 You lost! Coin: ${result} | -${formatNumber(bet)} coins`;
+  }
+  updateBalance();
+}
+
+document.getElementById('buyHeads').addEventListener('click', ()=>{
+  if(balance >= 50){ 
+    balance -= 50; 
+    autoHeads += 1; 
+    messageEl.textContent = "Bought 100 Heads item!"; 
+    updateBalance(); 
+  }
+  else messageEl.textContent = "Not enough coins!";
+});
+
+document.getElementById('buyTails').addEventListener('click', ()=>{
+  if(balance >= 50){ 
+    balance -= 50; 
+    autoTails += 1; 
+    messageEl.textContent = "Bought 100 Tails item!"; 
+    updateBalance(); 
+  }
+  else messageEl.textContent = "Not enough coins!";
+});
+
+document.getElementById('buyLuck').addEventListener('click', ()=>{
+  if(balance >= 100){ 
+    balance -= 100; 
+    luckBoost += 20; 
+    messageEl.textContent = "Bought Luck Boost! +20% chance for Heads."; 
+    updateBalance(); 
+  }
+  else messageEl.textContent = "Not enough coins!";
+});
+
+document.getElementById('cashout').addEventListener('click', ()=>{
+  scores.push({name: playerName, balance: balance});
+  renderScoreboard();
+  balance = 100;
+  luckBoost = 0;
+  autoHeads = 0;
+  autoTails = 0;
+  playerName = prompt("Enter your name for next round:") || "Player";
+  updateBalance();
+  messageEl.textContent = "Cashout recorded! New game started.";
+});
+
+function renderScoreboard(){
+  scoreList.innerHTML = '';
+  scores.forEach(entry=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${entry.name}</td><td>${formatNumber(entry.balance)}</td>`;
+    scoreList.appendChild(tr);
+  });
+}
+
+updateBalance();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Fake Word Finder</title>
+<link rel="icon" type="img2.png" href="img2.png" />
+</head>
+<style>
+
+body{
+background:#111;
+color:white;
+font-family:Arial;
+text-align:center;
+margin:0;
+}
+
+h1{
+margin-top:30px;
+}
+
+#game{
+margin-top:40px;
+}
+
+#score, #timer{
+font-size:22px;
+margin:15px;
+}
+
+.words{
+display:flex;
+justify-content:center;
+flex-wrap:wrap;
+gap:20px;
+margin-top:30px;
+}
+
+.word{
+background:#222;
+padding:20px 40px;
+border-radius:10px;
+cursor:pointer;
+font-size:24px;
+transition:0.2s;
+}
+
+.word:hover{
+background:#444;
+}
+
+button{
+margin-top:25px;
+padding:12px 25px;
+font-size:18px;
+cursor:pointer;
+}
+
+/* BIG NAME INPUT */
+
+#nameInput{
+font-size:22px;
+padding:15px;
+width:300px;
+border-radius:8px;
+border:none;
+text-align:center;
+}
+
+/* SCOREBOARD */
+
+#leaderboard{
+margin-top:40px;
+}
+
+#scores{
+list-style:none;
+padding:0;
+font-size:20px;
+}
+
+</style>
+<body>
+
+<h1>Fake Word Finder</h1>
+
+<div id="start">
+<input id="nameInput" placeholder="Enter your name">
+<br><br>
+<button onclick="startGame()">Start Game</button>
+</div>
+
+<div id="game" style="display:none">
+
+<div id="player"></div>
+<div id="score">Score: 0</div>
+<div id="timer">Time: 3</div>
+
+<div class="words" id="words"></div>
+
+</div>
+
+<div id="leaderboard">
+<h2>Scoreboard</h2>
+<ul id="scores"></ul>
+</div>
+
+<script>
+
+let playerName=""
+let score=0
+let correctWord=""
+let timerInterval
+let timeLeft=3
+
+let rounds=[
+["APPLE","APLE","APPEL","APPLLE"],
+["BANANA","BANANNA","BANNANA","BANNA"],
+["ORANGE","ORRANGE","ORANJE","ORAGNE"],
+["PEOPLE","PEAPLE","PEOPEL","POEPL"],
+["FRIEND","FREIND","FRIENDD","FRIND"],
+["DEFINITELY","DEFINATELY","DEFINITLEY","DEFINETLY"],
+["SEPARATE","SEPERATE","SEPARETE","SEPERETE"],
+["OCCURRED","OCURRED","OCCURD","OCURRD"],
+["BECAUSE","BECUASE","BECOUSE","BECAUS"],
+["ACCOMMODATE","ACOMMODATE","ACCOMODATE","ACCOMADATE"],
+["NECESSARY","NECESARY","NECESSERY","NECCESARY"],
+["RECEIVE","RECIEVE","RECEVE","RECEIV"],
+["BELIEVE","BELIVE","BLIIEVE","BEELEVE"],
+["GOVERNMENT","GOVT","GOVERMENT","GOVERNEMNT"],
+["MAINTAIN","MANTAIN","MAINTANE","MAINTAN"],
+["DIFFICULT","DIFFIULT","DIFFICULTT","DIFFIKULT"],
+["RELATIONSHIP","RELASHONSHIP","RELATIONSHIP","RELASHONSHIP"],
+["SUCCESSFUL","SUCESSFUL","SUCCESSFULL","SUCCESFUL"],
+["EXPERIENCE","EXPERIENCE","EXPERIENCEE","EXPERENS"],
+["IMPORTANT","IMPOTANT","IMPORTANTT","IMPRTANT"],
+["CONSIDER","CONSIDAR","CONSIDERD","CONSIDER"],
+["ACHIEVE","ACHEIVE","ACHIVEE","ACHIV"],
+["ENVIRONMENT","ENVIRONMNT","ENVIROMENT","ENVIRONEMT"],
+["PROBLEM","PROBLM","PROBLEMM","PROBLIM"],
+["OPPORTUNITY","OPPORTUNITY","OPPORTUNITYY","OPPORTUNITE"],
+["COMMUNICATION","COMMUNICATON","COMMUNICATIONN","COMMUNICASHUN"],
+["KNOWLEDGE","KNOWLEDG","KNOWLEDGE","KNOLLEDGE"],
+["DIFFERENT","DIFERENT","DIFFERANT","DIFFERENTT"],
+["RECOGNIZE","RECIGNIZE","RECOGNISE","RECOGNIZE"],
+["IMAGINE","IMAGIN","IMAGINEE","IMAGEN"],
+["EDUCATION","EDUCATON","EDUCATIONN","EDUCASHUN"],
+["TECHNOLOGY","TECHNOLOGY","TECHNOLOGEE","TEKNOLOGY"],
+["OPINION","OPINION","OPINON","OPININ"],
+["UNDERSTAND","UNDERSTAND","UNDRESTAND","UNDERSTEND"],
+["RELATION","RELASHON","RELATIONN","RELATION"],
+["DEVELOPMENT","DEVELOPEMENT","DEVELOPMENTT","DEVLOPMENT"],
+["BUSINESS","BUSINES","BUSINESSS","BUSINESS"],
+["LEADERSHIP","LEADERSHIP","LEADERSHIPP","LEADERSHIP"],
+["MANAGEMENT","MANAGMENT","MANAGEMENTT","MANAGEMANT"],
+["CONFIDENCE","CONFIDANCE","CONFIDENCEE","CONFIDENSE"],
+["ORGANIZATION","ORGANISATION","ORGANIZATIONN","ORGANIZASHUN"],
+["RESPONSIBILITY","RESPONSIBILTY","RESPONSIBILITYY","RESPONSIBILITEE"],
+["POSSIBLE","POSIBLE","POSSIBL","POSSIBLEE"],
+["BEAUTIFUL","BEUTIFUL","BEAUITFUL","BEAUITFULL"],
+["HAPPINESS","HAPINESS","HAPPINNESS","HAPPINESS"],
+["INTERESTING","INTERESTING","INTERESTINGG","INTERSTING"],
+["IMPORTANTLY","IMPOTANTLY","IMPORTANTLEE","IMPRTANTLY"],
+["EXCELLENT","EXELLENT","EXCELENT","EXCELLANT"],
+["FAVORITE","FAVOURITE","FAVORITEE","FAVRITE"],
+["ADVENTURE","ADVENTUR","ADVENTUREE","ADVENTURR"],
+["CREATIVE","CREATIV","CREATIVEE","CREATIVEE"],
+["DIFFERENCE","DIFERENCE","DIFFERENSE","DIFFERENCEE"],
+["KNOWING","KNOWIN","KNOWINGG","KNOWING"],
+["MOTIVATION","MOTIVATON","MOTIVATIONN","MOTIVASHUN"],
+["ACHIEVEMENT","ACHEVEMENT","ACHIEVEMNT","ACHIEVEMENTT"],
+["SUCCESS","SUCESS","SUCCESSS","SUCCES"],
+["CHALLENGE","CHALENGE","CHALLENGE","CHALENGE"],
+["OPPORTUNITIES","OPORTUNITIES","OPPORTUNITIEZ","OPPORTUNITIES"]
+];
+
+function startGame(){
+playerName=document.getElementById("nameInput").value
+if(playerName==="") playerName="Player"
+
+document.getElementById("start").style.display="none"
+document.getElementById("game").style.display="block"
+
+document.getElementById("player").innerText="Player: "+playerName
+document.getElementById("score").innerText="Score: 0"
+
+score=0
+nextRound()
+}
+
+function nextRound(){
+
+clearInterval(timerInterval)
+timeLeft=3
+document.getElementById("timer").innerText="Time: "+timeLeft
+
+let round=rounds[Math.floor(Math.random()*rounds.length)]
+correctWord=round[0]
+let shuffled=[...round].sort(()=>Math.random()-0.5)
+
+let wordsDiv=document.getElementById("words")
+wordsDiv.innerHTML=""
+
+shuffled.forEach(word=>{
+let div=document.createElement("div")
+div.className="word"
+div.innerText=word
+
+div.onclick=function(){
+if(word===correctWord){
+score++
+document.getElementById("score").innerText="Score: "+score
+nextRound()
+}else{
+clearInterval(timerInterval)
+saveScore()
+alert("Wrong! Game Over\nScore: "+score)
+failBackToName()
+}
+}
+
+wordsDiv.appendChild(div)
+})
+
+// start countdown
+timerInterval=setInterval(()=>{
+timeLeft--
+document.getElementById("timer").innerText="Time: "+timeLeft
+if(timeLeft<=0){
+clearInterval(timerInterval)
+saveScore()
+alert("Time's up! Game Over\nScore: "+score)
+failBackToName()
+}
+},1000)
+
+}
+
+function failBackToName(){
+document.getElementById("game").style.display="none"
+document.getElementById("start").style.display="block"
+document.getElementById("nameInput").value=""
+}
+
+function saveScore(){
+let scores=JSON.parse(localStorage.getItem("fakeWordScores"))||[]
+scores.push({name:playerName,score:score})
+scores.sort((a,b)=>b.score-a.score)
+scores=scores.slice(0,10)
+localStorage.setItem("fakeWordScores",JSON.stringify(scores))
+displayScores()
+}
+
+function displayScores(){
+let scores=JSON.parse(localStorage.getItem("fakeWordScores"))||[]
+let list=document.getElementById("scores")
+list.innerHTML=""
+scores.forEach(s=>{
+let li=document.createElement("li")
+li.innerText=s.name+" - "+s.score
+list.appendChild(li)
+})
+}
+
+displayScores()
+
+</script>
+
+</body>
+</html>

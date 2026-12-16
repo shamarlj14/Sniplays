@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Super Bowl Winners</title>
+<link rel="icon" type="image/png" href="/sniplays/img2.png" />
+<style>
+body {
+  margin: 0;
+  padding: 20px;
+  background: #0b1220;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+.team-container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.team-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #111c33;
+  border-radius: 12px;
+  padding: 20px 30px;
+  min-height: 180px;
+  box-shadow: 0 0 15px #00e5ff;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.team-card:hover {
+  transform: scale(1.02);
+  box-shadow: 0 0 25px #00e5ff;
+}
+
+.left-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.team-logo {
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+  border: 2px solid #00e5ff;
+  border-radius: 12px;
+}
+
+.team-name {
+  font-size: 24px;
+  font-weight: bold;
+  color: #00e5ff;
+}
+
+.right-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: right;
+  font-size: 18px;
+}
+
+.right-side span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 700px) {
+  .team-card {
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: auto;
+  }
+  .right-side {
+    text-align: left;
+    margin-top: 10px;
+  }
+}
+
+.play-btn {
+  background: #00e5ff;
+  color: #0b1220;
+  border: none;
+  padding: 14px 28px;
+  font-size: 18px;
+  font-weight: bold;
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 0 15px #00e5ff;
+  transition: transform 0.2s, box-shadow 0.2s;
+  margin-bottom: 20px;
+}
+
+.play-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 25px #00e5ff;
+}
+
+</style>
+</head>
+<body>
+
+<h1>🏆 Sniplays Bowl  (2024-2026)</h1>
+<button id="goGameplay" class="play-btn">▶ Go to Sniplays playoffs Bracket (2024-2026)</button>
+
+
+<div class="team-container" id="teamContainer"></div>
+
+
+
+<script>
+
+ const allTeams = [
+  // ================= SLW Teams =================
+
+  //division 1
+  { name: "Sharks", 
+    logo: "../logos/sharks.png",
+    superbowls: [{ year: "2024-2025", beat: "Falcons", score: "36-23" }],
+    superbowlAppearances: {current:1,total:2},
+    playoffsAppearances: {current:1,total:2} },
+
+  { name: "Angels", 
+    logo: "../logos/angels.png",
+    superbowls: [{ year: "2025-2026", beat: "Nebulas", score: "40-24" }],
+    superbowlAppearances: {current:1,total:2},
+    playoffsAppearances: {current:2,total:2} },
+
+  { name: "Saints", 
+    logo: "../logos/saints.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:0,total:2} },
+
+  { name: "Panthers", 
+    logo: "../logos/panthers.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:0,total:2} },
+
+  //division 2
+  { name: "Ghost", 
+    logo: "../logos/ghost.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:0,total:2} },
+
+  { name: "Penguins  ", 
+    logo: "../logos/penguin.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:1,total:2} },
+
+  { name: "Clouds", 
+    logo: "../logos/clouds.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:2,total:2} },
+
+  { name: "Diamonds", 
+    logo: "../logos/diamonds.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:0,total:2} },
+
+  //division 3
+  { name: "Vipers", 
+    logo: "../logos/vipers.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:0,total:2} },
+
+  { name: "Scorpions", 
+    logo: "../logos/scorpions.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:1,total:2} },
+
+  { name: "Storms", 
+    logo: "../logos/storms.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:0,total:2} },
+
+  { name: "Dragons", 
+    logo: "../logos/dragons.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:1,total:2} },
+
+  //division 4
+  { name: "Ravens", 
+    logo: "../logos/ravens.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:1,total:2} },
+
+  { name: "Ships", 
+    logo: "../logos/ships.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:0,total:2} },
+
+  { name: "Lions", 
+    logo: "../logos/lions.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:1,total:2} },
+
+   { name: "Reapers", 
+    logo: "../logos/reapers.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:0,total:2} },
+
+  // ================= SLB Teams =================
+  //division 1
+  { name: "Phantoms", 
+    logo: "../logos/phantoms.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:1,total:2} },
+
+  { name: "Kings", 
+    logo: "../logos/kings.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:0,total:2} },
+
+  { name: "Titans", 
+    logo: "../logos/titans.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:1,total:2} },
+
+  { name: "Knights", 
+    logo: "../logos/knights.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:0,total:2} },
+
+  //division 2
+  { name: "Vortex", 
+    logo: "../logos/vortex.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:0,total:2} },
+
+  { name: "Cyclones", 
+    logo: "../logos/cyclones.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:1,total:2} },
+
+  { name: "Royals", 
+    logo: "../logos/royals.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:0,total:2} },
+
+  { name: "Nebulas", 
+    logo: "../logos/nebulas.png",
+    superbowls: [],
+    superbowlAppearances: {current:1,total:2},
+    playoffsAppearances: {current:1,total:2} },
+
+    { name: "Falcons", 
+    logo: "../logos/falcons.png",
+    superbowls: [],
+    superbowlAppearances: {current:1,total:2},
+    playoffsAppearances: {current:1,total:2} },
+
+  { name: "Frost", 
+    logo: "../logos/frost.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:0,total:2} },
+
+  { name: "Ember", 
+    logo: "../logos/ember.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:0,total:2} },
+
+  { name: "Eclipse", 
+    logo: "../logos/eclipse.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:1,total:2} },
+
+  //division 4///////
+  { name: "Walruses", 
+    logo: "../logos/walruses.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:0,total:2} },
+
+
+     { name: "Hawks", 
+    logo: "../logos/hawks.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:1,total:2} },
+
+ 
+
+  { name: "Blue Raptors", 
+    logo: "../logos/raptors.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:0,total:2} },
+
+  { name: "Shadowfang", 
+    logo: "../logos/shadowfang.png",
+    superbowls: [],
+    superbowlAppearances: {current:0,total:2},
+    playoffsAppearances: {current:0,total:2} },
+];
+
+
+const teamContainer = document.getElementById("teamContainer");
+
+const conferences = {
+  SLW: {
+    divisions: {
+      1: allTeams.slice(0, 4),
+      2: allTeams.slice(4, 8),
+      3: allTeams.slice(8, 12),
+      4: allTeams.slice(12, 16)
+    }
+  },
+  SLB: {
+    divisions: {
+      1: allTeams.slice(16, 20),
+      2: allTeams.slice(20, 24),
+      3: allTeams.slice(24, 28),
+      4: allTeams.slice(28, 32)
+    }
+  }
+};
+
+for (const confName in conferences) {
+  // Conference header
+  const confHeader = document.createElement("h1");
+  confHeader.textContent = `Conference: ${confName}`;
+  confHeader.style.color = "#ff9900";
+  confHeader.style.marginTop = "40px";
+  teamContainer.appendChild(confHeader);
+
+  const conf = conferences[confName];
+
+  for (const divNumber in conf.divisions) {
+    const divisionTeams = conf.divisions[divNumber];
+
+    // Division header
+    const divHeader = document.createElement("h2");
+    divHeader.textContent = `Division ${divNumber}`;
+    divHeader.style.color = "#00e5ff";
+    divHeader.style.borderBottom = "2px solid #00e5ff";
+    divHeader.style.paddingBottom = "5px";
+    divHeader.style.marginTop = "20px";
+    teamContainer.appendChild(divHeader);
+
+    // Total Super Bowls in this division
+    const totalSB = divisionTeams.reduce((sum, t) => sum + t.superbowls.length, 0);
+    const sbInfo = document.createElement("p");
+    sbInfo.textContent = `This division has a total of ${totalSB} Super Bowls.`;
+    sbInfo.style.color = "#00ffff";
+    teamContainer.appendChild(sbInfo);
+
+    // Add team cards
+    divisionTeams.forEach(team => {
+      const card = document.createElement("div");
+      card.className = "team-card";
+
+      const left = document.createElement("div");
+      left.className = "left-side";
+
+      const logo = document.createElement("img");
+      logo.src = team.logo;
+      logo.alt = team.name;
+      logo.className = "team-logo";
+
+      const name = document.createElement("div");
+      name.className = "team-name";
+      name.textContent = team.name;
+
+      left.appendChild(logo);
+      left.appendChild(name);
+
+      const right = document.createElement("div");
+      right.className = "right-side";
+
+      if (team.superbowls.length === 0) {
+        const span = document.createElement("span");
+        span.textContent = "No Super Bowls";
+        right.appendChild(span);
+      } else {
+        team.superbowls.forEach(sb => {
+          const span = document.createElement("span");
+          span.textContent = `${sb.year} 🏆 Beat: ${sb.beat} (${sb.score})`;
+          right.appendChild(span);
+        });
+      }
+
+      const stats = document.createElement("span");
+      stats.textContent = `Super Bowl Appearances: ${team.superbowlAppearances.current}/${team.superbowlAppearances.total} | Playoffs Appearances: ${team.playoffsAppearances.current}/${team.playoffsAppearances.total}`;
+      right.appendChild(stats);
+
+      card.appendChild(left);
+      card.appendChild(right);
+      teamContainer.appendChild(card);
+    });
+  }
+}
+document.getElementById("goGameplay").addEventListener("click", () => {
+  window.location.href = "playoffs.html";
+});
+
+
+</script>
+</body>
+</html>

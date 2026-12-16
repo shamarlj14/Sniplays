@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="img2.png" href="img2.png" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Vanishing the Victims </title>
+  <style>
+  body {
+  margin: 0;
+  padding: 0;
+  background: black;
+  color: white;
+  font-family: 'Courier New', monospace;
+  overflow-x: hidden;
+  /* Added to avoid vertical scroll caused by container margin */
+  overflow-y: auto;
+}
+
+.container {
+  max-width: 800px;
+  margin: 100px auto 50px auto; /* keep top and bottom margins */
+  padding: 0 20px;
+  display: flex;
+  flex-direction: column;
+  min-height: 80vh; /* Give it some vertical space */
+}
+
+h1 {
+  text-align: center;
+  font-size: 3em;
+  margin-bottom: 30px;
+  color: crimson;
+  user-select: none;
+}
+
+/* Story text */
+.story {
+  white-space: pre-line;
+  font-size: 1.2em;
+  line-height: 1.8em;
+  animation: fadeIn 3s ease-in;
+  flex-grow: 1;
+  overflow-y: auto;
+  margin-bottom: 30px;
+  padding-right: 10px; /* for scrollbar spacing */
+  border: 1px solid crimson;
+  border-radius: 8px;
+  padding: 15px;
+}
+
+/* Input box */
+#guess {
+  font-family: 'Courier New', monospace;
+  font-size: 1.2em;
+  padding: 12px;
+  border-radius: 6px;
+  border: 2px solid crimson;
+  outline: none;
+  margin-bottom: 15px;
+  color: white;
+  background-color: black;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#guess::placeholder {
+  color: #ff6666;
+}
+
+/* Submit button */
+#submitBtn {
+  background-color: crimson;
+  border: none;
+  color: white;
+  font-size: 1.3em;
+  padding: 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  width: 100%;
+  transition: background-color 0.3s ease;
+}
+
+#submitBtn:hover:not(:disabled) {
+  background-color: #aa0000;
+}
+
+#submitBtn:disabled {
+  background-color: #440000;
+  cursor: not-allowed;
+}
+
+/* Result message */
+#result {
+  margin-top: 15px;
+  font-weight: bold;
+  font-size: 1.2em;
+  min-height: 32px;
+  color: #ff6666;
+  user-select: none;
+  text-align: center;
+}
+
+/* Typewriter animation for header */
+.typewriter {
+  border-right: 2px solid crimson;
+  white-space: nowrap;
+  overflow: hidden;
+  animation: typing 6s steps(60) 1, blink 0.8s step-end infinite;
+  width: fit-content;
+  margin: 0 auto 30px auto;
+  user-select: none;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes typing {
+  from { width: 0 }
+  to { width: 100% }
+}
+
+@keyframes blink {
+  50% { border-color: transparent; }
+}
+
+/* Hide audio controls */
+audio {
+  display: none;
+}
+
+  </style>
+</head>
+<body>
+  <audio autoplay loop>
+    <source src="https://cdn.pixabay.com/audio/2021/10/26/audio_a4d7e85ec5.mp3" type="audio/mpeg">
+  </audio>
+
+  <div class="container">
+    <h1 class="typewriter">The Vanishing of  the  Victims</h1>
+    <div class="story" id="story"></div>
+
+    <input type="text" id="guess" placeholder="Enter killer's name" autocomplete="off" />
+    <button id="submitBtn">Submit</button>
+    <div id="result"></div>
+  </div>
+
+  <script>
+    const storyDiv = document.getElementById("story");
+    const guessInput = document.getElementById("guess");
+    const submitBtn = document.getElementById("submitBtn");
+    const resultDiv = document.getElementById("result");
+
+    let current = 0;
+
+
+  const stories = [
+  {
+    title: "The Blood Moon Murders",
+    text: "Salem, Massachusetts – 1989.\n\nEach full moon, a new victim appeared, drained of blood, with strange symbols carved into their skin. Candles burned down to blackened stubs at every crime scene. Neighbors whispered about a shadowy figure roaming the rooftops, sometimes seen humming a haunting tune before dawn. Witnesses reported seeing multiple figures: a tall man in a hood (possibly Tobias Crane), a woman in a red cloak (maybe Lilith Greene), and a shorter figure with glowing eyes (perhaps Vincent Hale). Father Halloway claimed it was ancient evil incarnate, while Sheriff Blackwood insisted on human perpetrators. Families received cryptic letters predicting deaths weeks in advance, signed with different initials each time—E.M., R.V., and sometimes just an upside-down crescent moon. Locals argued over who might be responsible: the reclusive botanist Martha Quill, the clockmaker Alaric Thorn, or the mysterious traveler who arrived in Salem the week before the first murder, an enigmatic man called Cassius Drake. Every full moon brought new terror, and the streets emptied by midnight as the wind carried whispers of the unseen.",
+    killer: "unknown",
+    isReal: false
+  },
+  {
+    title: "The Alleyway Butcher",
+    text: "New York City, New York – 1978.\n\nSeveral young women were brutally murdered in Manhattan alleyways, their bodies arranged in grotesque displays. Witnesses described a pale man with wild eyes carrying a gleaming knife—David Berkowitz was a prime suspect—but others claimed to see a woman with short black hair dragging victims toward dumpsters, and even a hooded duo working silently in unison. Nearby shopkeepers saw strange figures: a man called Roland Vey, often muttering incoherently; a street magician named Elias Crane who disappeared on nights of killings; and a delivery boy, Simon Thorne, whose route strangely intersected with crime locations. Blood-smeared letters spelled cryptic messages: 'SILENCE,' 'LOOK AWAY,' and occasionally initials like C.M. or P.K., confusing the investigation further. Police were overwhelmed by conflicting eyewitness accounts, while families locked doors and shuttered windows, unsure whether they were hiding from a man, a woman, or multiple killers working together. Even today, alleys in Manhattan remain off-limits to those who value their safety.",
+    killer: "David Berkowitz",
+    isReal: true
+  },
+  {
+    title: "The Frozen Symphony",
+    text: "Anchorage, Alaska – 2003.\n\nA music teacher was found strangled, posed beside a frozen violin, with sheet music scattered across the snowy ground. Notes written in cryptic musical notation appeared on walls nearby. Some residents claimed seeing Dorian Voss at midnight, violin in hand, while others reported a hooded figure named Lysander Crow walking silently along streets. A third shadowy man, Marcus Vale, was rumored to linger near the school, observed only by children returning home. Snow fell unnaturally heavy that week, muffling screams and masking footprints. Witnesses reported doors slamming violently, lights flickering on and off, and strange wind patterns that seemed to follow potential victims. Investigators discovered fingerprints belonging to multiple individuals: Voss, Vale, and an unknown woman, Mabel Thorne, whose presence was never confirmed. Even seasoned detectives admitted the scene felt ritualistic, as if orchestrated by more than one mind. The town remained haunted by silent violins and whispers of an unplayed symphony.",
+    killer: "Dorian Voss",
+    isReal: false
+  },
+  {
+    title: "The Carnival of Blood",
+    text: "Los Angeles, California – 2002.\n\nAt a traveling carnival, visitors were found stabbed in tents, funhouses, and even on rides that appeared unmanned. Survivors described hearing voices and laughter that wasn’t human. Witnesses saw Marcellus Crowe moving silently between shadows, but others reported a woman in a tattered clown costume (possibly Selene Marlow), and a smaller figure who vanished whenever approached (maybe Camille Devereux). Carnival animals were missing, replaced with mannequins posed eerily. Cryptic notes signed by various initials—M.C., C.D., L.G.—were discovered at the scene. Local fortune teller Arabella Quinn reported seeing spectral figures riding the Ferris wheel, whispering threats. Investigators found footprints from at least four unknown people. Each morning, the carnival vanished, leaving behind bodies, blood, and a lingering sense of terror. Even the police were unsure whether they were hunting a single killer, a duo, or a whole network of individuals orchestrating the murders.",
+    killer: "Marcellus Crowe",
+    isReal: false
+  },
+  {
+    title: "The Lighthouse Slayings",
+    text: "Martha’s Vineyard, Massachusetts – 1992.\n\nThe lighthouse keeper was found impaled by a lantern stand, letters predicting storms and deaths scattered across the floor. Selene Marlow was seen pacing cliffs at night, whispering names to the wind, while other figures were reportedly nearby: a fisherman called Ewan Drake, a strange woman in black named Helena Frost, and a reclusive lighthouse assistant, Percival Knight. Shards of broken lanterns reflected patterns resembling waves and cryptic runes. Sailors reported eerie lights flickering across the bay, yet no one could trace the source. Footprints belonging to at least three unknown individuals were found, and letters signed with initials C.M., R.V., and T.S. left investigators puzzled. Locals avoided the lighthouse, afraid that approaching meant stepping into the domain of multiple killers, or perhaps something far older than any human malice.",
+    killer: "Selene Marlow",
+    isReal: false
+  }
+];
+
+
+
+
+    function shuffleArray(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+    }
+
+    function showStory() {
+      storyDiv.style.opacity = '0';
+      setTimeout(() => {
+        storyDiv.textContent = stories[current].text;
+        guessInput.value = "";
+        guessInput.disabled = false;
+        submitBtn.disabled = false;
+        resultDiv.textContent = "";
+        guessInput.focus();
+        storyDiv.style.opacity = '1';
+      }, 300);
+    }
+
+    function checkAnswer() {
+      const guess = guessInput.value.trim().toLowerCase();
+      const killer = stories[current].killer.toLowerCase();
+      const isReal = stories[current].isReal;
+
+      if (!guess) {
+        resultDiv.textContent = "Please enter a guess.";
+        return;
+      }
+
+      if (guess === killer) {
+        resultDiv.style.color = "#aaffaa";
+        resultDiv.textContent = "✅ Correct! Moving to next case...";
+        guessInput.disabled = true;
+        submitBtn.disabled = true;
+        current++;
+        if (current < stories.length) {
+          setTimeout(showStory, 2500);
+        } else {
+          setTimeout(() => {
+            storyDiv.textContent = "🕵️‍♂️ You’ve completed all the cases.";
+            guessInput.style.display = "none";
+            submitBtn.style.display = "none";
+            resultDiv.textContent = "";
+          }, 2500);
+        }
+      } else {
+        resultDiv.style.color = "#ffbbbb";
+        resultDiv.textContent = `❌ Incorrect. The killer was: ${stories[current].killer}. This was ${isReal ? "a REAL case." : "completely made up."}`;
+        guessInput.disabled = true;
+        submitBtn.disabled = true;
+        setTimeout(() => {
+          current++;
+          if (current < stories.length) {
+            showStory();
+          } else {
+            storyDiv.textContent = "🕵️‍♂️ You’ve completed all the cases.";
+            guessInput.style.display = "none";
+            submitBtn.style.display = "none";
+            resultDiv.textContent = "";
+          }
+        }, 6000);
+      }
+    }
+
+    submitBtn.addEventListener("click", checkAnswer);
+    guessInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") checkAnswer();
+    });
+
+    shuffleArray(stories);
+    showStory();
+  </script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Would You Rather</title>
+<link rel="icon" type="img2.png" href="img2.png" />
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+overflow:hidden;
+}
+
+.container{
+display:flex;
+height:100vh;
+width:100vw;
+}
+
+.side{
+flex:1;
+display:flex;
+justify-content:center;
+align-items:center;
+text-align:center;
+font-size:32px;
+cursor:pointer;
+padding:40px;
+transition:0.2s;
+}
+
+.side:hover{
+filter:brightness(1.2);
+}
+
+#vs{
+position:absolute;
+top:50%;
+left:50%;
+transform:translate(-50%,-50%);
+font-size:40px;
+background:black;
+color:white;
+padding:10px 20px;
+border-radius:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="side" id="left" onclick="choose()">
+Option A
+</div>
+
+<div class="side" id="right" onclick="choose()">
+Option B
+</div>
+
+</div>
+
+<div id="vs">OR</div>
+
+<script>
+
+let questions = [
+
+["Be invisible","Fly"],
+["Fight 1 horse","Fight 100 ducks"],
+["Live in space","Live underwater"],
+["Eat pizza forever","Eat burgers forever"],
+["Have super speed","Have super strength"],
+["Be rich","Be famous"],
+["Only play games","Only watch movies"],
+
+["Live without music","Live without games"],
+["Be able to teleport","Be able to read minds"],
+["Have a dragon","Have a robot"],
+["Only eat sweet food","Only eat salty food"],
+["Never sleep","Sleep 16 hours a day"],
+["Have 10 cats","Have 10 dogs"],
+["Win $1,000 now","Have a chance at $1,000,000"],
+["Live in a castle","Live in a spaceship"],
+["Be the fastest runner","Be the smartest person"],
+["Have a pet dinosaur","Have a pet tiger"],
+["Only play multiplayer games","Only play singleplayer games"],
+["Be able to pause time","Be able to rewind time"],
+["Eat ice cream forever","Eat cake forever"],
+["Be a superhero","Be a supervillain"],
+["Live in the jungle","Live in the desert"],
+["Have unlimited money","Have unlimited free time"],
+["Only text","Only call"],
+["Be extremely lucky","Be extremely talented"],
+["Live in the past","Live in the future"],
+["Never use the internet","Never watch TV"],
+["Only wear black","Only wear bright colors"],
+["Be able to breathe underwater","Be able to fly"],
+["Have a flying car","Have a teleport machine"],
+["Win every game","Never lose friends"],
+["Only eat breakfast food","Only eat dinner food"],
+["Be a famous YouTuber","Be a famous actor"],
+["Have a mansion","Travel the world forever"],
+["Be the best gamer","Be the best athlete"],
+["Only play Roblox","Only play Minecraft"],
+["Have unlimited snacks","Have unlimited drinks"],
+["Be able to control fire","Be able to control water"],
+["Always be 10 minutes late","Always be 20 minutes early"],
+["Have super hearing","Have super vision"],
+["Only use a keyboard","Only use a controller"],
+["Win the lottery","Find hidden treasure"],
+["Live in a video game","Live in a movie"],
+["Only eat spicy food","Only eat bland food"],
+["Be the funniest person","Be the smartest person"],
+["Have a jetpack","Have rocket shoes"],
+["Always win arguments","Always be calm"],
+["Only drink soda","Only drink juice"],
+["Live in the mountains","Live by the beach"],
+["Be able to talk to animals","Be able to speak every language"],
+["Be famous online","Be famous in real life"],
+["Have a robot assistant","Have a human assistant"],
+["Never get tired","Never get hungry"],
+["Only watch anime","Only watch live action"],
+["Have laser eyes","Have ice powers"],
+["Be able to clone yourself","Be able to shapeshift"]
+
+];
+
+let current = 0
+
+const colors = [
+"#ff3b3b","#ff7a00","#ffd500","#00e676",
+"#00b7ff","#7a5cff","#ff4dc4","#ff008c",
+"#00ffd0","#9cff00"
+]
+
+function randomColor(){
+return colors[Math.floor(Math.random()*colors.length)]
+}
+
+function randomText(bg){
+
+let text
+
+do{
+text = randomColor()
+}while(text === bg)
+
+return text
+
+}
+
+function changeColors(){
+
+let leftColor = randomColor()
+let rightColor = randomColor()
+
+while(rightColor === leftColor){
+rightColor = randomColor()
+}
+
+let leftText = randomText(leftColor)
+let rightText = randomText(rightColor)
+
+let left = document.getElementById("left")
+let right = document.getElementById("right")
+
+left.style.background = leftColor
+right.style.background = rightColor
+
+left.style.color = "black"
+right.style.color = "black"
+
+}
+
+function loadQuestion(){
+
+document.getElementById("left").innerText = questions[current][0]
+document.getElementById("right").innerText = questions[current][1]
+
+changeColors()
+
+}
+
+function choose(){
+
+current++
+
+if(current >= questions.length){
+current = 0
+}
+
+loadQuestion()
+
+}
+
+loadQuestion()
+
+</script>
+
+</body>
+</html>

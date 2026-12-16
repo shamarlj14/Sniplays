@@ -1,0 +1,152 @@
+/* ================= BODY ================= */
+body {
+  background: #0b1220;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+
+/* ================= HEADINGS ================= */
+h1, h2, h3 {
+  margin: 10px 0;
+}
+
+/* ================= DIVISIONS & LOGO CARDS ================= */
+.logo-container,
+.division {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  padding: 15px;
+}
+
+.logo-card {
+  width: 140px;
+  background: #111c33;
+  border-radius: 12px;
+  padding: 10px;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.logo-card:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 15px #00e5ff;
+}
+
+.logo-card img {
+  width: 100%;
+  height: 100px;
+  object-fit: contain;
+}
+
+.logo-card p {
+  margin-top: 8px;
+  font-weight: bold;
+}
+
+.division {
+  min-height: 140px;
+  border: 2px dashed #00e5ff;
+  border-radius: 12px;
+}
+
+/* ================= PICKED CARD ================= */
+.picked {
+  cursor: default;
+  box-shadow: 0 0 15px lime;
+}
+
+/* ================= HIDE ELEMENTS ================= */
+.hidden {
+  display: none !important;
+}
+
+/* ================= CONFERENCE BUTTONS ================= */
+button {
+  background: #111c33;
+  color: white;
+  border: 2px solid #00e5ff;
+  border-radius: 8px;
+  padding: 8px 16px;
+  margin: 5px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+button:hover {
+  background: #00e5ff;
+  color: #111c33;
+}
+
+button.active {
+  background: #00e5ff;
+  color: #111c33;
+  font-weight: bold;
+  box-shadow: 0 0 10px #00e5ff;
+}
+/* ================= PICK RESULTS ================= */
+#playerTeam,
+#botTeam {
+  display: flex;
+  justify-content: center; /* centers picked card horizontally */
+  gap: 15px;              /* spacing if multiple cards appear */
+  flex-wrap: wrap;
+  min-height: 120px;       /* optional, keeps space even if empty */
+}
+.logo-card.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* ================= BUTTON STYLING ================= */
+div > button {
+  margin: 5px 10px 5px 0;
+  padding: 10px 20px;
+  font-size: 16px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+/* Active conference button */
+button.active {
+  background-color: #007bff; /* blue */
+  color: white;
+}
+
+/* Normal conference button */
+#btnSLW, #btnSLB {
+  background-color: #f0f0f0;
+  color: black;
+}
+
+#btnSLW:hover, #btnSLB:hover {
+  background-color: #d0d0d0;
+}
+
+/* Super Bowl button */
+#btnSB {
+  background-color: #ffc107; /* gold */
+  color: black;
+}
+
+#btnSB:hover {
+  background-color: #e0a800; /* darker gold */
+}
+
+/* Optional: give the buttons container a bit of space */
+div {
+  margin-bottom: 20px;
+}
+
+/* Responsive: make buttons stack on small screens */
+@media (max-width: 500px) {
+  div > button {
+    display: block;
+    width: 100%;
+    margin-bottom: 10px;
+  }
+}

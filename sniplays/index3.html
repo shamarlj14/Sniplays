@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Slow Type</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="img2.png" />
+
+<style>
+body{
+  background:linear-gradient(180deg,#0b1220,#05080f);
+  color:#eaf6ff;
+  font-family:system-ui, Arial, sans-serif;
+  margin:0;
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+
+.container{
+  width:420px;
+  text-align:center;
+}
+
+h1{
+  font-weight:600;
+  letter-spacing:3px;
+  margin-bottom:10px;
+}
+
+.word{
+  font-size:40px;
+  font-weight:600;
+  margin:30px 0 20px;
+}
+
+input{
+  width:100%;
+  padding:12px;
+  font-size:18px;
+  background:transparent;
+  color:#eaf6ff;
+  border:none;
+  border-bottom:2px solid #1e3a5f;
+  outline:none;
+  text-align:center;
+}
+
+input::placeholder{
+  color:#6f89a8;
+}
+
+.info{
+  display:flex;
+  justify-content:space-between;
+  margin-top:12px;
+  font-size:14px;
+  opacity:.9;
+}
+
+.gameover{
+  display:none;
+  margin-top:14px;
+  font-size:15px;
+  color:#ff6b6b;
+}
+
+button{
+  margin-top:10px;
+  padding:8px 18px;
+  background:none;
+  color:#00e5ff;
+  border:1px solid #00e5ff;
+  border-radius:20px;
+  cursor:pointer;
+  transition:.2s;
+}
+
+button:hover{
+  background:#00e5ff;
+  color:#000;
+}
+
+/* SCOREBOARD */
+.scoreboard{
+  margin-top:30px;
+  padding-top:10px;
+  border-top:1px solid #1e3a5f;
+}
+
+.scoreboard h3{
+  letter-spacing:2px;
+  margin-bottom:8px;
+}
+
+.row{
+  display:grid;
+  grid-template-columns:1fr auto auto;
+  gap:10px;
+  font-size:13px;
+  padding:4px 0;
+  opacity:.9;
+}
+
+.resetBoard{
+  margin-top:10px;
+  font-size:12px;
+}
+
+/* CORNER */
+.corner{
+  position:fixed;
+  top:8px;
+  right:10px;
+  font-size:10px;
+  opacity:.5;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <h1>SLOW TYPE</h1>
+
+  <input id="nameInput" placeholder="enter name & press enter" />
+  <div class="word" id="word">----</div>
+  <input id="typeInput" placeholder="type…" disabled />
+
+  <div class="info">
+    <span>Time: <span id="time">4.0</span>s</span>
+    <span>Score: <span id="score">0</span></span>
+  </div>
+
+  <div class="gameover" id="gameover">
+    GAME OVER — Rank: <span id="rank"></span><br>
+    <button onclick="restart()">Restart</button>
+  </div>
+
+  <div class="scoreboard">
+    <h3>SCOREBOARD</h3>
+    <div id="board"></div>
+    <button class="resetBoard" onclick="resetBoard()">Reset Scoreboard</button>
+  </div>
+
+</div>
+
+<div class="corner">I LOVE T</div>
+
+<script>
+const words=[
+"apple","banana","orange","grape","cherry","future","planet","shadow","memory",
+"signal","danger","mirror","gravity","typing","keyboard","random","velocity",
+"precision","illusion","control","network","trigger","silence","survive","execute",
+"terminal","process","binary","compile","function","variable","constant","element",
+"display","timeout","storage","runtime","syntax","boolean","integer","decimal",
+"operator","condition","sequence","pattern","system","reaction","moment","glitch",
+"portal","sniplays","monitor","object","string","array","method","module","server",
+"client","request","response","packet","buffer","thread","cache","engine","render",
+"shader","texture","physics","vector","matrix","camera","input","output","event",
+"listener","update","loop","frame","logic","state","score","timer","player","level"
+];
+
+let word="",time=4,score=0,startTime=0,timer,active=false;
+
+const wordEl=document.getElementById("word");
+const typeEl=document.getElementById("typeInput");
+const timeEl=document.getElementById("time");
+const scoreEl=document.getElementById("score");
+const gameOverEl=document.getElementById("gameover");
+const rankEl=document.getElementById("rank");
+const boardEl=document.getElementById("board");
+const nameInput=document.getElementById("nameInput");
+
+function newWord(){
+  word=words[Math.floor(Math.random()*words.length)];
+  wordEl.textContent=word;
+  typeEl.value="";
+  time=4;
+}
+
+function startTimer(){
+  timer=setInterval(()=>{
+    time-=0.1;
+    timeEl.textContent=time.toFixed(1);
+    if(time<=0) endGame();
+  },100);
+}
+
+typeEl.addEventListener("input",()=>{
+  if(!active) return;
+  if(!word.startsWith(typeEl.value)) endGame();
+  if(typeEl.value===word){
+    score++;
+    scoreEl.textContent=score;
+    newWord();
+  }
+});
+
+nameInput.addEventListener("keydown",e=>{
+  if(e.key==="Enter" && nameInput.value.trim()){
+    nameInput.disabled=true;
+    typeEl.disabled=false;
+    typeEl.focus();
+    active=true;
+    startTime=Date.now();
+    newWord();
+    startTimer();
+  }
+});
+
+function getRank(w,s){
+  if(w>=4 && s<=10) return "PLAT";
+  if(w>=4 && s<=15) return "GOLD";
+  if(w>=4 && s<=20) return "BRONZE";
+  return "COPPER";
+}
+
+function endGame(){
+  if(!active) return;
+  active=false;
+  clearInterval(timer);
+  typeEl.disabled=true;
+  gameOverEl.style.display="block";
+  const total=((Date.now()-startTime)/1000).toFixed(1);
+  const rank=getRank(score,total);
+  rankEl.textContent=rank;
+  const scores=JSON.parse(localStorage.getItem("slowTypeScores")||"[]");
+  scores.push({name:nameInput.value,score,rank});
+  scores.sort((a,b)=>b.score-a.score);
+  localStorage.setItem("slowTypeScores",JSON.stringify(scores));
+  loadBoard();
+}
+
+function loadBoard(){
+  boardEl.innerHTML="";
+  JSON.parse(localStorage.getItem("slowTypeScores")||"[]")
+    .slice(0,10)
+    .forEach(s=>{
+      const d=document.createElement("div");
+      d.className="row";
+      d.innerHTML=`<span>${s.name}</span><span>${s.score}</span><span>${s.rank}</span>`;
+      boardEl.appendChild(d);
+    });
+}
+
+function resetBoard(){
+  localStorage.removeItem("slowTypeScores");
+  loadBoard();
+}
+
+function restart(){
+  score=0;
+  scoreEl.textContent=0;
+  gameOverEl.style.display="none";
+  nameInput.disabled=false;
+  nameInput.value="";
+  wordEl.textContent="----";
+}
+
+loadBoard();
+</script>
+
+</body>
+</html>

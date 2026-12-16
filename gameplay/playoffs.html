@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="/sniplays/img2.png" />
+<title>Sniplays NFL-Style Playoff Bracket</title>
+<style>
+  body {
+    background: #0b1220;
+    color: #fff;
+    font-family: Arial, sans-serif;
+    padding: 20px;
+  }
+  h1, h2 {
+    text-align: center;
+    margin-bottom: 10px;
+  }
+  #explanation {
+    text-align: center;
+    font-size: 14px;
+    color: #ccc;
+    margin-bottom: 20px;
+  }
+  #season-nav {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  #season-nav button {
+    padding: 10px 20px;
+    margin: 0 10px;
+    cursor: pointer;
+    border-radius: 8px;
+    border: none;
+    background: #00e5ff;
+    color: #000;
+    font-weight: bold;
+  }
+  .bracket {
+    display: flex;
+    justify-content: space-around;
+    flex-wrap: wrap;
+    margin-top: 30px;
+  }
+  .conference {
+    width: 45%;
+    background: #111c33;
+    padding: 15px;
+    border-radius: 12px;
+    margin-bottom: 30px;
+  }
+  .round {
+    margin-top: 15px;
+  }
+  .matchup {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #0b1220;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+  }
+  .matchup span {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .eliminated {
+    color: red;
+    font-weight: bold;
+    margin-left: 10px;
+  }
+  #superbowl {
+    margin-top: 40px;
+    background: #111c33;
+    padding: 15px;
+    border-radius: 12px;
+    width: 90%;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .team-logo {
+    width: 30px;
+    height: 30px;
+  }
+</style>
+</head>
+<body>
+
+<h1>🏈 Sniplays Playoff Bracket</h1>
+
+<p id="explanation">
+  Each conference has 8 teams that qualify for the playoffs. The playoffs consist of three rounds within each conference: the first round, the semifinals, and the conference championship. 
+  The #1 seed in each conference receives a bye in the first round. Winners advance until the Super Bowl, where the two conference champions face off.
+</p>
+
+<div id="season-nav">
+  <button onclick="prevSeason()">⏮ Previous Season</button>
+  <span id="season-display"></span>
+  <button onclick="nextSeason()">Next Season ⏭</button>
+</div>
+
+<div class="bracket">
+  <div class="conference" id="SLW">
+    <h2>SLW Conference</h2>
+    <div class="round" id="slw-round1"></div>
+    <div class="round" id="slw-round2"></div>
+    <div class="round" id="slw-champ"></div>
+  </div>
+
+  <div class="conference" id="SLB">
+    <h2>SLB Conference</h2>
+    <div class="round" id="slb-round1"></div>
+    <div class="round" id="slb-round2"></div>
+    <div class="round" id="slb-champ"></div>
+  </div>
+</div>
+
+<div id="superbowl">
+  <h2>Super Bowl</h2>
+  <div id="sb-match"></div>
+</div>
+
+<script>
+// ================= PLAYOFF DATA =================
+const playoffs = {
+  "2024-2025": {
+    SLW: {
+      round1: [
+        { team1: "Angels", score1: 27, team2: "Scorpions", score2: 21 },
+        { team1: "Clouds", score1: 30, team2: "Penguin", score2: 24 }
+      ],
+      semifinals: [
+        { team1: "Sharks", score1: 34, team2: "Angels", score2: 24 },
+        { team1: "Clouds", score1: 28, team2: "Ravens", score2: 21 }
+      ],
+      final: [
+        { team1: "Sharks", score1: 31, team2: "Clouds", score2: 27 }
+      ]
+    },
+    SLB: {
+      round1: [
+        { team1: "Phantoms", score1: 23, team2: "Titans", score2: 20 },
+        { team1: "Cyclones", score1: 26, team2: "Eclipse", score2: 22 }
+      ],
+      semifinals: [
+        { team1: "Falcons", score1: 35, team2: "Phantoms", score2: 21 },
+        { team1: "Nebulas", score1: 29, team2: "Eclipse", score2: 24 }
+      ],
+      final: [
+        { team1: "Falcons", score1: 30, team2: "Nebulas", score2: 24 }
+      ]
+    },
+    SB: { team1: "Sharks", score1: 36, team2: "Falcons", score2: 23 },
+    firstSeeds: { SLW: "Sharks", SLB: "Falcons" }
+  },
+
+  "2025-2026": {
+    SLW: {
+      round1: [
+        { team1: "Clouds", score1: 24, team2: "Penguin", score2: 20 },
+        { team1: "Ghost", score1: 22, team2: "Scorpions", score2: 19 }
+      ],
+      semifinals: [
+        { team1: "Angels", score1: 38, team2: "Clouds", score2: 21 },
+        { team1: "Ghost", score1: 27, team2: "Lions", score2: 23 }
+      ],
+      final: [
+        { team1: "Angels", score1: 40, team2: "Ghost", score2: 24 }
+      ]
+    },
+    SLB: {
+      round1: [
+        { team1: "Phantoms", score1: 21, team2: "Titans", score2: 17 },
+        { team1: "Cyclones", score1: 24, team2: "Eclipse", score2: 20 }
+      ],
+      semifinals: [
+        { team1: "Falcons", score1: 30, team2: "Phantoms", score2: 23 },
+        { team1: "Nebulas", score1: 31, team2: "Hawks", score2: 27 }
+      ],
+      final: [
+        { team1: "Nebulas", score1: 34, team2: "Falcons", score2: 28 }
+      ]
+    },
+    SB: { team1: "Angels", score1: 40, team2: "Nebulas", score2: 24 },
+    firstSeeds: { SLW: "Angels", SLB: "Falcons" }
+  }
+};
+
+// ================= NAVIGATION =================
+let seasons = Object.keys(playoffs);
+let currentSeasonIndex = 0;
+
+// HELPER: Render each matchup
+function renderRound(matches, containerId) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = ""; // Clear old round
+  matches.forEach(m => {
+    const winner = m.score1 > m.score2 ? m.team1 : m.team2;
+    const loser = m.score1 > m.score2 ? m.team2 : m.team1;
+    const div = document.createElement("div");
+    div.className = "matchup";
+    div.innerHTML = `
+      <span><img class="team-logo" src="../logos/${m.team1.toLowerCase().replace(/ /g,'-')}.png"> ${m.team1} ${m.score1}</span>
+      <span>vs</span>
+      <span>${m.score2} ${m.team2} <img class="team-logo" src="../logos/${m.team2.toLowerCase().replace(/ /g,'-')}.png"></span>
+      <span class="eliminated">❌ ${loser} Eliminated</span>
+    `;
+    container.appendChild(div);
+  });
+}
+
+// BUILD FULL BRACKET
+function buildBracket(season) {
+  document.getElementById("season-display").textContent = season;
+  const data = playoffs[season];
+
+  // SLW Conference
+  document.getElementById("slw-round1").innerHTML = `<p>#1 Seed Bye: ${data.firstSeeds.SLW}</p>`;
+  renderRound(data.SLW.round1, "slw-round1");
+  renderRound(data.SLW.semifinals, "slw-round2");
+  renderRound(data.SLW.final, "slw-champ");
+
+  // SLB Conference
+  document.getElementById("slb-round1").innerHTML = `<p>#1 Seed Bye: ${data.firstSeeds.SLB}</p>`;
+  renderRound(data.SLB.round1, "slb-round1");
+  renderRound(data.SLB.semifinals, "slb-round2");
+  renderRound(data.SLB.final, "slb-champ");
+
+  // Super Bowl
+  const sb = data.SB;
+  document.getElementById("sb-match").innerHTML = `
+    <div class="matchup">
+      <span><img class="team-logo" src="../logos/${sb.team1.toLowerCase().replace(/ /g,'-')}.png"> ${sb.team1} ${sb.score1}</span>
+      <span>vs</span>
+      <span>${sb.score2} ${sb.team2} <img class="team-logo" src="../logos/${sb.team2.toLowerCase().replace(/ /g,'-')}.png"></span>
+    </div>
+  `;
+}
+
+// NAVIGATION
+function nextSeason() {
+  currentSeasonIndex = (currentSeasonIndex + 1) % seasons.length;
+  buildBracket(seasons[currentSeasonIndex]);
+}
+function prevSeason() {
+  currentSeasonIndex = (currentSeasonIndex - 1 + seasons.length) % seasons.length;
+  buildBracket(seasons[currentSeasonIndex]);
+}
+
+// INIT
+buildBracket(seasons[currentSeasonIndex]);
+</script>
+</body>
+</html>
